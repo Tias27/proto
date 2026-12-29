@@ -1,0 +1,124 @@
+// JavaScript ringan (DESIGN 2): tanpa framework, digerakkan atribut data-*.
+import './bootstrap';
+import { initUpload } from './upload';
+import { initPolling } from './polling';
+
+function onReady(fn) {
+    if (document.readyState !== 'loading') fn();
+    else document.addEventListener('DOMContentLoaded', fn);
+}
+
+onReady(() => {
+    // Toggle elemen: <button data-toggle="#id">
+    document.querySelectorAll('[data-toggle]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const target = document.querySelector(btn.dataset.toggle);
+            if (!target) return;
+            const hidden = target.toggleAttribute('hidden');
+            btn.setAttribute('aria-expanded', String(!hidden));
+        });
+    });
+
+    // Dialog: <button data-dialog-open="#id">, <button data-dialog-close>
+    document.querySelectorAll('[data-dialog-open]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const dlg = document.querySelector(btn.dataset.dialogOpen);
+            if (!dlg) return;
+            // Isi field tersembunyi dari data-* tombol pembuka (mis. ID finding untuk override).
+            Object.entries(btn.dataset).forEach(([k, v]) => {
+                if (!k.startsWith('fill')) return;
+                const name = k.slice(4).replace(/^./, (c) => c.toLowerCase());
+                dlg.querySelectorAll(`[data-fill-target="${name}"]`).forEach((el) => {
+                    if ('value' in el && el.tagName !== 'SPAN' && el.tagName !== 'DIV') el.value = v;
+                    else el.textContent = v;
+                });
+                dlg.querySelectorAll(`form[data-fill-action="${name}"]`).forEach((f) => { f.action = v; });
+            });
+            dlg.showModal();
+        });
+    });
+    document.querySelectorAll('[data-dialog-close]').forEach((btn) => {
+        btn.addEventListener('click', () => btn.closest('dialog')?.close());
+    });
+    document.querySelectorAll('dialog').forEach((dlg) => {
+        dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+    });
+
+    // ConfirmDialog: alasan kosong menonaktifkan tombol konfirmasi (DESIGN 20).
+    document.querySelectorAll('[data-require-reason]').forEach((form) => {
+        const field = form.querySelector('[data-reason]');
+        const submit = form.querySelector('[type="submit"]');
+        if (!field || !submit) return;
+        const sync = () => { submit.disabled = field.value.trim().length < 3; };
+        field.addEventListener('input', sync);
+        sync();
+    });
+
+    // Tab: <div data-tabs> <button data-tab="a"> ... <section data-tab-panel="a">
+    document.querySelectorAll('[data-tabs]').forEach((root) => {
+        const buttons = root.querySelectorAll('[data-tab]');
+        const panels = root.querySelectorAll('[data-tab-panel]');
+        const activate = (name) => {
+            buttons.forEach((b) => {
+                const on = b.dataset.tab === name;
+                b.setAttribute('aria-selected', String(on));
+                b.classList.toggle('border-indigo-600', on);
+                b.classList.toggle('text-indigo-700', on);
+                b.classList.toggle('border-transparent', !on);
+            });
+            panels.forEach((p) => p.classList.toggle('max-xl:hidden', p.dataset.tabPanel !== name));
+        };
+        buttons.forEach((b) => b.addEventListener('click', () => activate(b.dataset.tab)));
+        if (buttons[0]) activate(buttons[0].dataset.tab);
+    });
+
+    // Pratinjau gambar bukti tanpa meninggalkan halaman (FR-RVW-02), dengan zoom.
+    const viewer = document.querySelector('#image-viewer');
+    if (viewer) {
+        const img = viewer.querySelector('img');
+        const caption = viewer.querySelector('[data-caption]');
+        let scale = 1;
+        const apply = () => { img.style.transform = `scale(${scale})`; };
+        document.querySelectorAll('[data-zoom-src]').forEach((el) => {
+            el.addEventListener('click', () => {
+                img.src = el.dataset.zoomSrc;
+                caption.textContent = el.dataset.caption || '';
+                scale = 1; apply();
+                viewer.showModal();
+            });
+        });
+        viewer.querySelector('[data-zoom-in]')?.addEventListener('click', () => { scale = Math.min(scale + 0.5, 5); apply(); });
+        viewer.querySelector('[data-zoom-out]')?.addEventListener('click', () => { scale = Math.max(scale - 0.5, 0.5); apply(); });
+    }
+
+    // Flash sukses hilang otomatis; flash gagal tetap sampai ditutup (DESIGN 20).
+    document.querySelectorAll('[data-autohide]').forEach((el) => setTimeout(() => el.remove(), 5000));
+    document.querySelectorAll('[data-dismiss]').forEach((btn) => btn.addEventListener('click', () => btn.closest('[data-dismissible]')?.remove()));
+
+    // Konfirmasi sederhana: <form data-confirm="Pesan">
+    document.querySelectorAll('form[data-confirm]').forEach((form) => {
+        form.addEventListener('submit', (e) => { if (!window.confirm(form.dataset.confirm)) e.preventDefault(); });
+    });
+
+    // Navigasi otomatis untuk select filter: <select data-autosubmit>
+    document.querySelectorAll('[data-autosubmit]').forEach((el) => el.addEventListener('change', () => el.form?.submit()));
+
+    initUpload();
+    initPolling();
+});
+
+// Toggle tampil kata sandi (DESIGN 19.1).
+onReady(() => {
+    document.querySelectorAll('[data-password-toggle]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const input = document.querySelector(btn.dataset.passwordToggle);
+            if (!input) return;
+            const show = input.type === 'password';
+            input.type = show ? 'text' : 'password';
+            btn.textContent = show ? 'Sembunyi' : 'Tampil';
+        });
+    });
+});
+
+// Dialog yang harus terbuka saat halaman dimuat (mis. ada error validasi di dalamnya).
+onReady(() => document.querySelectorAll('dialog[data-autoopen]').forEach((d) => d.showModal()));

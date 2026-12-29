@@ -1,0 +1,31 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+    body { @apply bg-slate-50 text-slate-900; }
+    [hidden] { display: none !important; }
+}
+
+@layer components {
+    .btn { @apply inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-md text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition; }
+    .btn-primary { @apply btn bg-indigo-600 text-white hover:bg-indigo-700 focus-visible:ring-indigo-500; }
+    .btn-secondary { @apply btn bg-white text-slate-700 ring-1 ring-inset ring-slate-300 hover:bg-slate-50 focus-visible:ring-indigo-500; }
+    .btn-danger { @apply btn bg-red-600 text-white hover:bg-red-700 focus-visible:ring-red-500; }
+    .btn-success { @apply btn bg-emerald-600 text-white hover:bg-emerald-700 focus-visible:ring-emerald-500; }
+    .btn-sm { @apply min-h-[36px] px-3 text-xs; }
+    .card { @apply bg-white rounded-lg ring-1 ring-slate-200 shadow-sm; }
+    .input { @apply block w-full rounded-md border-slate-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm min-h-[44px]; }
+    .label { @apply block text-sm font-medium text-slate-700 mb-1; }
+    .badge { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset whitespace-nowrap; }
+    .table-wrap { @apply overflow-x-auto max-h-[70vh]; }
+    .table { @apply min-w-full divide-y divide-slate-200 text-sm; }
+    .table thead th { @apply sticky top-0 z-10 bg-slate-50 px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600; }
+    .table tbody td { @apply px-4 py-3 align-top; }
+    .link { @apply text-indigo-600 hover:text-indigo-800 underline-offset-2 hover:underline; }
+    dialog.modal { @apply rounded-lg p-0 shadow-xl backdrop:bg-slate-900/50 w-full max-w-lg; }
+    @media (max-width: 639px) {
+        /* DESIGN 21.2: dialog konfirmasi menjadi lembar bawah di mobile */
+        dialog.modal { @apply max-w-none m-0 mt-auto rounded-b-none; }
+    }
+}
