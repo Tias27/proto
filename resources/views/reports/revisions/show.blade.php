@@ -87,6 +87,13 @@
         @if ($revision->images->isNotEmpty())
             <section class="card">
                 <h2 class="px-4 py-3 border-b border-slate-200 text-sm font-semibold">Gambar bukti ({{ $revision->images->count() }})</h2>
+                @if ($revision->images->contains(fn ($i) => $i->sensor_status !== 'pending'))
+                    {{-- FR-SAN-02, SEC-09: batasan sensor gambar dijelaskan kepada pengguna --}}
+                    <x-warning-banner type="info" class="m-4 mb-0" title="Sensor sebelum dikirim ke AI">
+                        Data sensitif (IP, hostname, email, token, kata sandi, kunci) diganti token pada teks dan ditutup pada gambar.
+                        Sensor gambar memakai posisi teks hasil OCR sehingga tidak menjamin seluruh data sensitif tertutup. Pemeriksaan manusia tetap diperlukan.
+                    </x-warning-banner>
+                @endif
                 @php $titles = $revision->findings->pluck('title', 'id'); $ordinals = $revision->findings->pluck('ordinal', 'id'); @endphp
                 <ul class="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-3">
                     @foreach ($revision->images as $img)
@@ -99,6 +106,16 @@
                                 <p class="text-slate-600">{{ $img->width }}×{{ $img->height }}@if ($img->page) · hal. {{ $img->page }}@endif
                                     @if ($img->link_confidence) · keterkaitan {{ ['high' => 'tinggi', 'medium' => 'sedang', 'low' => 'rendah'][$img->link_confidence] ?? $img->link_confidence }}@endif
                                     @if ($img->ocr_confidence !== null) · OCR {{ round($img->ocr_confidence) }}%@endif</p>
+                                <p @class(['text-amber-800' => $img->sensor_status === 'skipped', 'text-slate-600' => $img->sensor_status !== 'skipped'])>
+                                    Sensor: {{ $img->sensorLabel() }}@if ($img->sensor_status === 'redacted') ({{ $img->redacted_boxes }} area)@endif
+                                    @if ($img->sensor_note) · {{ $img->sensor_note }}@endif
+                                    @if ($img->sanitized_storage_key)
+                                        · <a href="{{ route('revisions.images.show', [$revision, $img, 'sanitized']) }}" target="_blank" rel="noopener" class="link">lihat versi sensor</a>
+                                    @endif
+                                </p>
+                                @if ($img->sensor_status === 'skipped' && $img->finding_id)
+                                    <p class="text-amber-800"><x-icon name="eye" class="inline h-3.5 w-3.5" /> Finding terkait perlu review manusia.</p>
+                                @endif
                             </div>
                         </li>
                     @endforeach

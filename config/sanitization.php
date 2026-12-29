@@ -1,20 +1,28 @@
 <?php
 
-// DESIGN 16.4 / FR-SAN-01: pola data sensitif. Urutan penting (pola lebih spesifik lebih dulu).
-// Pola tidak menjamin menangkap semua data sensitif; pemeriksaan manusia tetap diperlukan.
+/*
+ * FR-SAN-01, FR-SAN-02, DESIGN 16.4: sensor data sebelum dikirim ke AI.
+ * Pola deteksi bersifat teknis (IP, hostname, email, token, kata sandi, kunci) dan tidak menjamin cakupan penuh.
+ * Keputusan pengguna (2026-12-29): semua hostname disensor; gambar yang tidak dapat diperiksa tidak dikirim ke AI
+ * dan finding-nya ditandai perlu review manusia.
+ */
 return [
-    'patterns' => [
-        'JWT' => '/\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/',
-        'SECRET' => '/(?<=(?:password|passwd|pwd|kata sandi|secret|token|api[_-]?key|apikey|authorization)\s{0,3}[:=]\s{0,3})["\']?[^\s"\'<>,;]{4,}/iu',
-        'BEARER' => '/(?<=Bearer\s)[A-Za-z0-9._~+\/=-]{12,}/',
-        'KEY' => '/\b(?:sk|pk|AKIA|ghp|xox[abp])[-_A-Za-z0-9]{12,}\b/',
-        'EMAIL' => '/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/',
-        'IP' => '/\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b/',
-        'URL' => '/\bhttps?:\/\/[^\s"\'<>)\]]+/i',
-        'DOMAIN' => '/\b(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:com|net|org|id|co\.id|go\.id|ac\.id|local|internal|corp|lan|io|app|dev|test)\b/i',
-    ],
-    // Daftar kata tambahan yang selalu disensor (misalnya nama klien). Pisahkan dengan koma di .env.
-    'keywords' => array_values(array_filter(array_map('trim', explode(',', (string) env('SANITIZE_KEYWORDS', ''))))),
-    // Warna kotak samar pada gambar (FR-SAN-02).
-    'image_padding_px' => 3,
+    // Daftar kata/frasa tambahan yang selalu disensor (mis. nama klien), dipisah koma. Tidak peka huruf besar.
+    'words' => array_values(array_filter(array_map('trim', explode(',', (string) env('SANITIZE_WORDS', ''))))),
+
+    // Hostname yang boleh tetap terbaca (default kosong: semua hostname disensor).
+    'domain_allowlist' => array_values(array_filter(array_map(fn ($d) => strtolower(trim($d)), explode(',', (string) env('SANITIZE_DOMAIN_ALLOWLIST', ''))))),
+
+    // Istilah berbentuk hostname yang bukan hostname (nama teknologi).
+    'non_host_terms' => ['asp.net', 'ado.net', 'vb.net'],
+
+    // Ekspresi kode dengan bentuk mirip hostname (mis. "document.cookie" pada bukti XSS) tidak dianggap hostname.
+    'non_host_prefixes' => ['document', 'window', 'location', 'navigator', 'console', 'localstorage', 'sessionstorage', 'self',
+        'parent', 'top', 'this', 'math', 'json', 'history', 'screen', 'event', 'element', 'xhr', 'request', 'response'],
+
+    // Gambar dengan rata-rata keyakinan OCR di bawah nilai ini dianggap tidak dapat diperiksa (persen).
+    'min_ocr_confidence' => (float) env('SANITIZE_MIN_OCR_CONFIDENCE', 60),
+
+    // Tambahan tepi kotak sensor di sekitar kata (piksel).
+    'box_padding' => 3,
 ];
