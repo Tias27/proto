@@ -50,9 +50,7 @@ class DashboardController extends Controller
         $counts = $this->countsByStatus(Report::query()->whereIn('status', ReportStatus::reviewerVisible()));
         $approvedThisMonth = Report::where('status', ReportStatus::Approved->value)
             ->where('status_changed_at', '>=', now()->startOfMonth())->count();
-        $queue = Report::query()
-            ->where(fn ($q) => $q->whereIn('status', [ReportStatus::PendingReview->value, ReportStatus::InReview->value])
-                ->orWhere(fn ($q) => $q->where('status', ReportStatus::Returned->value)->where('status_source', 'ai')))
+        $queue = Report::reviewQueue()
             ->with(['owner', 'claimer', 'currentRevision.latestCompletedRun'])
             ->orderBy('status_changed_at')->limit(10)->get();
         $flagged = RunSummary::forReports($queue);

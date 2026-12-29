@@ -13,6 +13,28 @@ class ReportRevision extends Model
     /** Kolom isi revisi yang tidak boleh berubah setelah dibuat (FR-UPL-05, FR-REV-01). */
     public const IMMUTABLE = ['report_id', 'revision_no', 'previous_revision_id', 'uploaded_by', 'sha256', 'notes'];
 
+    /** Label tahap pemrosesan untuk polling (DESIGN 11.3, 5.2). */
+    public const STAGE_LABELS = [
+        'queued' => 'Menunggu antrean',
+        'converting' => 'Konversi dokumen',
+        'text' => 'Ekstraksi teks',
+        'ocr' => 'OCR halaman hasil scan',
+        'images' => 'Ekstraksi gambar bukti',
+        'segmentation' => 'Segmentasi finding',
+        'sanitization' => 'Sensor data sensitif',
+        'retrieval' => 'Pencarian referensi KB',
+        'validation' => 'Validasi finding',
+        'classification' => 'Klasifikasi',
+    ];
+
+    public const PROCESSING_LABELS = [
+        'queued' => 'Dalam antrean',
+        'extracting' => 'Mengekstraksi',
+        'validating' => 'Memvalidasi',
+        'completed' => 'Selesai',
+        'failed' => 'Gagal',
+    ];
+
     protected $fillable = ['report_id', 'revision_no', 'previous_revision_id', 'uploaded_by', 'sha256', 'notes',
         'processing_status', 'processing_stage', 'progress_done', 'progress_total', 'failure_code',
         'failure_message', 'status_source'];
@@ -29,6 +51,16 @@ class ReportRevision extends Model
         static::deleting(function () {
             throw new LogicException('Revisi laporan tidak dapat dihapus.');
         });
+    }
+
+    public function processingLabel(): string
+    {
+        return self::PROCESSING_LABELS[$this->processing_status] ?? $this->processing_status;
+    }
+
+    public function stageLabel(): string
+    {
+        return self::STAGE_LABELS[$this->processing_stage ?? $this->processing_status] ?? '';
     }
 
     public function report(): BelongsTo

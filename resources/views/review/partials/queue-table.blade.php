@@ -1,5 +1,9 @@
 {{-- Antrean reviewer (DESIGN 19.6): judul proyek, pengunggah, waktu masuk antrean, jumlah MINOR, penanda review manusia. --}}
-@php $flagged = $flagged ?? []; @endphp
+@php
+    $flagged = $flagged ?? [];
+    // Halaman detail review dibuat pada tahap review; sebelum itu tautan menuju detail laporan.
+    $detailRoute = Route::has('review.show') ? 'review.show' : 'reports.show';
+@endphp
 <div class="hidden md:block table-wrap">
     <table class="table">
         <thead><tr>
@@ -10,7 +14,7 @@
         @foreach ($reports as $r)
             @php $f = $flagged[$r->currentRevision?->latestCompletedRun?->id ?? 0] ?? null; @endphp
             <tr>
-                <td><a class="link font-medium" href="{{ route('review.show', $r) }}">{{ $r->project_name }}</a>
+                <td><a class="link font-medium" href="{{ route($detailRoute, $r) }}">{{ $r->project_name }}</a>
                     <div class="text-xs text-slate-600">{{ $r->project_code }} · Revisi {{ $r->latest_revision_no }}</div></td>
                 <td>{{ $r->owner?->name }}</td>
                 <td class="space-y-1"><x-status-badge :report="$r" />
@@ -20,7 +24,7 @@
                 <td class="tabular-nums">{{ (int) ($f->minor ?? 0) }}</td>
                 <td class="tabular-nums">{{ (int) ($f->major ?? 0) }}</td>
                 <td>@if ((int) ($f->flagged ?? 0))<x-review-flag /> <span class="tabular-nums">{{ (int) $f->flagged }}</span>@else<span class="text-slate-500">-</span>@endif</td>
-                <td><a href="{{ route('review.show', $r) }}" class="btn-secondary btn-sm">Buka</a></td>
+                <td><a href="{{ route($detailRoute, $r) }}" class="btn-secondary btn-sm">Buka</a></td>
             </tr>
         @endforeach
         </tbody>
@@ -31,7 +35,7 @@
         @php $f = $flagged[$r->currentRevision?->latestCompletedRun?->id ?? 0] ?? null; @endphp
         <li class="p-4 space-y-2">
             <div class="flex items-start justify-between gap-2">
-                <a class="link font-medium" href="{{ route('review.show', $r) }}">{{ $r->project_name }}</a>
+                <a class="link font-medium" href="{{ route($detailRoute, $r) }}">{{ $r->project_name }}</a>
                 <x-status-badge :report="$r" />
             </div>
             <p class="text-xs text-slate-600">{{ $r->owner?->name }} · @dt($r->status_changed_at)</p>

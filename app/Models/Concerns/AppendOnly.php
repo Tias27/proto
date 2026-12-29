@@ -20,7 +20,6 @@ trait AppendOnly
         });
     }
 
-
     public function getUpdatedAtColumn()
     {
         return null;

@@ -33,7 +33,7 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            'serve' => false, // SEC-06: file privat hanya dikirim lewat controller
             'throw' => false,
             'report' => false,
         ],

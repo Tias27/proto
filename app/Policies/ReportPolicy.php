@@ -35,7 +35,10 @@ class ReportPolicy
 
         return $report->status === ReportStatus::Returned && $report->claimed_by === null
             ? Response::allow()
-            : Response::deny('Revisi hanya dapat diunggah untuk laporan berstatus Dikembalikan.');
+            // DESIGN 11.4: revisi pada status yang salah adalah konflik status (409).
+            : Response::denyWithStatus(409, $report->claimed_by !== null
+                ? 'Laporan sedang ditinjau reviewer. Revisi belum dapat diunggah.'
+                : 'Revisi hanya dapat diunggah untuk laporan berstatus Dikembalikan.');
     }
 
     /** FR-VAL-07: laporan FAILED dapat diproses ulang oleh Admin (pentester: TBD). */

@@ -1,0 +1,17 @@
+# Pengaman untuk lingkungan development (Laragon) ketika DocumentRoot menunjuk ke root proyek.
+# Semua request diarahkan ke public/, sehingga .env, storage/, dan kode sumber tidak dapat diakses (SEC-05, SEC-07).
+# Di production, DocumentRoot wajib menunjuk langsung ke folder public/ (DESIGN 22).
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+
+# Jika mod_rewrite tidak aktif, tolak semua akses langsung.
+<IfModule !mod_rewrite.c>
+    Require all denied
+</IfModule>
+
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>

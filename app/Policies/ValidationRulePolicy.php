@@ -2,8 +2,8 @@
 
 namespace App\Policies;
 
-use App\Models\ValidationRule;
 use App\Models\User;
+use App\Models\ValidationRule;
 
 // DESIGN 12.3: hanya Admin yang dapat mengelola objek ini.
 class ValidationRulePolicy

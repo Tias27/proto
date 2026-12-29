@@ -101,6 +101,14 @@ class Report extends Model
         };
     }
 
+    /** FR-RVW-01: antrean review = PENDING_REVIEW, IN_REVIEW, dan RETURNED sumber AI (Q-03 b). */
+    public function scopeReviewQueue(Builder $query): Builder
+    {
+        return $query->where(fn ($q) => $q
+            ->whereIn('status', [ReportStatus::PendingReview->value, ReportStatus::InReview->value])
+            ->orWhere(fn ($q) => $q->where('status', ReportStatus::Returned->value)->where('status_source', 'ai')));
+    }
+
     public function scopeOwnedBy(Builder $query, User $user): Builder
     {
         return $query->where('owner_id', $user->id);

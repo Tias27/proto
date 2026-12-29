@@ -5,6 +5,8 @@ namespace Database\Seeders;
 use App\Enums\Role;
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rules\Password;
 use RuntimeException;
 
 /**
@@ -22,6 +24,13 @@ class SamplingUserSeeder extends Seeder
         $password = env('SEED_DEFAULT_PASSWORD');
         if (! $password) {
             throw new RuntimeException('Isi SEED_DEFAULT_PASSWORD di .env sebelum menjalankan seeder.');
+        }
+        // Kata sandi sampling tetap harus memenuhi aturan kata sandi aplikasi.
+        // Nilai yang memuat # wajib diberi tanda kutip di .env, karena # tanpa kutip dibaca sebagai komentar.
+        $check = Validator::make(['password' => $password], ['password' => [Password::defaults()]]);
+        if ($check->fails()) {
+            throw new RuntimeException('SEED_DEFAULT_PASSWORD tidak memenuhi aturan kata sandi (minimal 10 karakter, huruf besar dan kecil, angka). '
+                .'Jika nilainya memuat #, beri tanda kutip di .env.');
         }
 
         $accounts = [

@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\FindingClassification;
+use App\Models\Report;
 use Illuminate\Support\Collection;
 
 /** PRD 15.2: ringkasan per run (total, PASS, MINOR, MAJOR, penanda review manusia). */
@@ -21,7 +22,7 @@ class RunSummary
             ->groupBy('run_id')->get()->keyBy('run_id')->all();
     }
 
-    /** @param Collection<int, \App\Models\Report> $reports */
+    /** @param Collection<int, Report> $reports */
     public static function forReports(Collection $reports): array
     {
         return self::forRuns($reports->map(fn ($r) => $r->currentRevision?->latestCompletedRun?->id));
