@@ -13,6 +13,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\BuildsReports;
 use Tests\Support\SampleFiles;
 use Tests\TestCase;
@@ -99,7 +100,7 @@ class UploadTest extends TestCase
         ];
     }
 
-    /** @dataProvider invalidFiles */
+    #[DataProvider('invalidFiles')]
     public function test_file_with_wrong_content_is_rejected_and_nothing_is_saved(\Closure $make): void
     {
         $this->upload(['file' => $make()])->assertUnprocessable()->assertJsonValidationErrors('file');

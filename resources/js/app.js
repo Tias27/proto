@@ -97,7 +97,11 @@ onReady(() => {
 
     // Konfirmasi sederhana: <form data-confirm="Pesan">
     document.querySelectorAll('form[data-confirm]').forEach((form) => {
-        form.addEventListener('submit', (e) => { if (!window.confirm(form.dataset.confirm)) e.preventDefault(); });
+        form.addEventListener('submit', (e) => {
+            // Tombol dengan data-no-confirm (mis. pratinjau) tidak mengubah data, jadi tanpa dialog.
+            if (e.submitter?.hasAttribute('data-no-confirm')) return;
+            if (!window.confirm(form.dataset.confirm)) e.preventDefault();
+        });
     });
 
     // Navigasi otomatis untuk select filter: <select data-autosubmit>

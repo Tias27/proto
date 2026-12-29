@@ -13,6 +13,7 @@ class ToolChecker
         'pdfimages' => ['Poppler pdfimages', ['-v']],
         'pdftoppm' => ['Poppler pdftoppm', ['-v']],
         'pdfinfo' => ['Poppler pdfinfo', ['-v']],
+        'pdftohtml' => ['Poppler pdftohtml', ['-v']],
         'tesseract' => ['Tesseract OCR', ['--version']],
         'soffice' => ['LibreOffice', ['--version']],
     ];

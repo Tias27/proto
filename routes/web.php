@@ -7,11 +7,14 @@ use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\RevisionController;
 use App\Http\Controllers\RevisionFileController;
+use App\Http\Controllers\RevisionImageController;
 use Illuminate\Support\Facades\Route;
 
 Route::pattern('report', '[0-9]+');
 Route::pattern('revision', '[0-9]+');
 Route::pattern('user', '[0-9]+');
+Route::pattern('image', '[0-9]+');
+Route::pattern('template', '[0-9]+');
 
 Route::redirect('/', '/dashboard');
 
@@ -37,6 +40,8 @@ Route::middleware(['auth', 'active', 'password.fresh'])->group(function () {
     Route::get('/reports/{report}/status.json', [ReportController::class, 'status'])->middleware('throttle:polling')->name('reports.status');
     Route::get('/reports/{report}/revisions/{revision}', [RevisionController::class, 'show'])->scopeBindings()->name('reports.revisions.show');
     Route::get('/revisions/{revision}/files/original', [RevisionFileController::class, 'original'])->name('revisions.files.original');
+    Route::get('/revisions/{revision}/images/{image}/{variant}', RevisionImageController::class)
+        ->whereIn('variant', ['original', 'sanitized'])->name('revisions.images.show');
 
     // ---- Reviewer (DESIGN 11.2, 18)
     Route::middleware('role:reviewer')->prefix('review')->name('review.')->group(function () {
@@ -47,6 +52,13 @@ Route::middleware(['auth', 'active', 'password.fresh'])->group(function () {
     // ---- Admin (DESIGN 11.2)
     Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
         Route::get('/reports', [Admin\ReportController::class, 'index'])->name('reports.index');
+        Route::post('/reports/{report}/reprocess', Admin\ReprocessController::class)->name('reports.reprocess');
+        Route::get('/templates', [Admin\TemplateController::class, 'index'])->name('templates.index');
+        Route::post('/templates', [Admin\TemplateController::class, 'store'])->name('templates.store');
+        Route::get('/templates/{template}', [Admin\TemplateController::class, 'show'])->name('templates.show');
+        Route::get('/templates/{template}/export', [Admin\TemplateController::class, 'export'])->name('templates.export');
+        Route::post('/templates/{template}/activate', [Admin\TemplateController::class, 'activate'])->name('templates.activate');
+        Route::post('/templates/preview', [Admin\TemplateController::class, 'preview'])->name('templates.preview');
         Route::get('/users', [Admin\UserController::class, 'index'])->name('users.index');
         Route::post('/users', [Admin\UserController::class, 'store'])->name('users.store');
         Route::patch('/users/{user}', [Admin\UserController::class, 'update'])->name('users.update');

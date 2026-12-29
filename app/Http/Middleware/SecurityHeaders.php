@@ -39,7 +39,10 @@ class SecurityHeaders
             "object-src 'none'",
         ]);
 
-        $response->headers->set('Content-Security-Policy', $csp);
+        // Respons file (mis. gambar bukti) boleh membawa CSP yang lebih ketat; jangan dilonggarkan.
+        if (! $response->headers->has('Content-Security-Policy')) {
+            $response->headers->set('Content-Security-Policy', $csp);
+        }
         $response->headers->set('X-Frame-Options', 'DENY');
         $response->headers->set('X-Content-Type-Options', 'nosniff');
         $response->headers->set('Referrer-Policy', 'same-origin');

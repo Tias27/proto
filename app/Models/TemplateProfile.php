@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class TemplateProfile extends Model
 {
@@ -16,5 +17,10 @@ class TemplateProfile extends Model
     public static function active(): ?self
     {
         return static::where('is_active', true)->orderByDesc('version')->first();
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
     }
 }

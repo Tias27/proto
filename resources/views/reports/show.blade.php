@@ -37,6 +37,12 @@
                 {{ $current?->failure_message ?: 'Terjadi kesalahan. Silakan coba beberapa saat lagi.' }}
                 @if ($current?->failure_code)<span class="text-xs">(kode {{ $current->failure_code }})</span>@endif
                 @if ($user->isPentester())<p class="mt-1">Admin dapat memproses ulang laporan ini.</p>@endif
+                @can('reprocess', $report)
+                    <form method="POST" action="{{ route('admin.reports.reprocess', $report) }}" class="mt-2" data-confirm="Proses ulang revisi terbaru laporan ini?">
+                        @csrf
+                        <button class="btn-primary btn-sm"><x-icon name="arrow-uturn" class="h-4 w-4" />Proses ulang</button>
+                    </form>
+                @endcan
             </x-warning-banner>
         @elseif ($report->status === \App\Enums\ReportStatus::Returned && $user->isPentester())
             <x-warning-banner :title="'Laporan '.$report->statusLabelFor($user)">
@@ -96,6 +102,10 @@
                         <div class="sm:col-span-2"><dt class="text-slate-600">SHA-256</dt><dd class="font-mono text-xs text-slate-900 break-all select-all">{{ $file->sha256 }}</dd></div>
                         <div><dt class="text-slate-600">Diunggah</dt><dd class="text-slate-900">@dt($current->created_at) oleh {{ $current->uploader?->name }}</dd></div>
                         <div><dt class="text-slate-600">Pemrosesan</dt><dd class="text-slate-900">{{ $current->processingLabel() }}</dd></div>
+                        @if ($current->extraction)
+                            {{-- FR-EXT-07: jumlah finding terdeteksi dan finding yang tidak cocok template --}}
+                            <div><dt class="text-slate-600">Finding terdeteksi</dt><dd class="text-slate-900">{{ $current->extraction->finding_count }}@if ($current->extraction->unmatched_count) · <span class="text-amber-800">{{ $current->extraction->unmatched_count }} tidak cocok template</span>@endif</dd></div>
+                        @endif
                         @if ($file->purged_at)
                             <div class="sm:col-span-2 text-slate-700">File asli sudah dihapus sesuai kebijakan retensi pada @dt($file->purged_at).</div>
                         @endif

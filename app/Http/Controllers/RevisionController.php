@@ -58,7 +58,8 @@ class RevisionController extends Controller
         Gate::authorize('view', $report);
 
         $revision->load(['uploader', 'file', 'extraction:id,revision_id,status,warnings,finding_count,unmatched_count',
-            'findings:id,revision_id,ordinal,ref,title,severity,cvss_score,template_match', 'latestCompletedRun']);
+            'findings:id,revision_id,ordinal,ref,title,severity,cvss_score,template_match,warnings', 'latestCompletedRun',
+            'images' => fn ($q) => $q->orderBy('order_no')->select(['id', 'revision_id', 'finding_id', 'image_ref', 'mime', 'width', 'height', 'page', 'order_no', 'ocr_confidence', 'link_confidence', 'field_key'])]);
         $summary = RunSummary::forRuns([$revision->latestCompletedRun?->id])[$revision->latestCompletedRun?->id ?? 0] ?? null;
         $classes = $revision->latestCompletedRun
             ? $revision->latestCompletedRun->classifications()->pluck('class', 'finding_id')

@@ -16,9 +16,20 @@
         @if ($revision->processing_status === 'failed')
             <x-warning-banner title="Revisi gagal diproses">{{ $revision->failure_message ?: 'Terjadi kesalahan. Silakan coba beberapa saat lagi.' }}</x-warning-banner>
         @endif
-        @foreach ((array) ($revision->extraction?->warnings ?? []) as $w)
-            <x-warning-banner title="Peringatan ekstraksi">{{ is_array($w) ? ($w['message'] ?? '') : $w }}</x-warning-banner>
-        @endforeach
+        @if ($revision->extraction?->unmatched_count)
+            {{-- FR-EXT-07: laporan tidak dianggap lengkap tanpa peringatan --}}
+            <x-warning-banner title="Sebagian finding tidak cocok dengan template">
+                {{ $revision->extraction->unmatched_count }} dari {{ $revision->extraction->finding_count }} finding memiliki field wajib yang tidak terbaca. Periksa finding bertanda di bawah.
+            </x-warning-banner>
+        @endif
+        @php $extractionWarnings = array_filter((array) ($revision->extraction?->warnings ?? []), fn ($w) => ($w['code'] ?? '') !== 'FR-EXT-07'); @endphp
+        @if ($extractionWarnings)
+            <x-warning-banner title="Peringatan ekstraksi">
+                <ul class="list-disc pl-4 space-y-0.5">
+                    @foreach ($extractionWarnings as $w)<li>{{ is_array($w) ? ($w['message'] ?? '') : $w }}</li>@endforeach
+                </ul>
+            </x-warning-banner>
+        @endif
 
         <div class="grid gap-3 grid-cols-2 lg:grid-cols-5">
             <x-stat-card label="Total finding" :value="$summary->total ?? ($revision->extraction?->finding_count ?? 0)" icon="list" />
@@ -60,7 +71,11 @@
                                 <p class="text-xs text-slate-600">
                                     CVSS {{ $f->cvss_score ?? '-' }}@if ($f->severity) · {{ $f->severity }}@endif
                                     @unless ($f->template_match) · <span class="text-amber-800">tidak cocok dengan template</span>@endunless
+                                    · {{ $revision->images->where('finding_id', $f->id)->count() }} gambar bukti
                                 </p>
+                                @foreach ((array) $f->warnings as $w)
+                                    <p class="text-xs text-amber-800">{{ $w['message'] ?? $w }}</p>
+                                @endforeach
                             </div>
                             <x-class-badge :value="$classes[$f->id] ?? null" />
                         </li>
@@ -68,5 +83,27 @@
                 </ul>
             @endif
         </section>
+
+        @if ($revision->images->isNotEmpty())
+            <section class="card">
+                <h2 class="px-4 py-3 border-b border-slate-200 text-sm font-semibold">Gambar bukti ({{ $revision->images->count() }})</h2>
+                @php $titles = $revision->findings->pluck('title', 'id'); $ordinals = $revision->findings->pluck('ordinal', 'id'); @endphp
+                <ul class="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-3">
+                    @foreach ($revision->images as $img)
+                        <li class="rounded-md ring-1 ring-slate-200 overflow-hidden">
+                            <a href="{{ route('revisions.images.show', [$revision, $img, 'original']) }}" target="_blank" rel="noopener" class="block bg-slate-50">
+                                <img src="{{ route('revisions.images.show', [$revision, $img, 'original']) }}" alt="Gambar bukti {{ $img->image_ref }}" loading="lazy" class="h-40 w-full object-contain">
+                            </a>
+                            <div class="p-2 text-xs text-slate-700 space-y-0.5">
+                                <p>@if ($img->finding_id)Finding {{ $ordinals[$img->finding_id] ?? '' }}: <span class="break-words">{{ \Illuminate\Support\Str::limit($titles[$img->finding_id] ?? '', 60) }}</span>@else<span class="text-amber-800">Tidak terhubung ke finding</span>@endif</p>
+                                <p class="text-slate-600">{{ $img->width }}×{{ $img->height }}@if ($img->page) · hal. {{ $img->page }}@endif
+                                    @if ($img->link_confidence) · keterkaitan {{ ['high' => 'tinggi', 'medium' => 'sedang', 'low' => 'rendah'][$img->link_confidence] ?? $img->link_confidence }}@endif
+                                    @if ($img->ocr_confidence !== null) · OCR {{ round($img->ocr_confidence) }}%@endif</p>
+                            </div>
+                        </li>
+                    @endforeach
+                </ul>
+            </section>
+        @endif
     </div>
 </x-app-layout>
