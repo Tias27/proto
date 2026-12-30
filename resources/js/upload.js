@@ -107,8 +107,8 @@ export function initUpload() {
                 }
                 bar.hidden = true;
                 if (xhr.status === 409 && body?.error?.code === 'DUPLICATE') { showDuplicate(body.error); return; }
-                if (xhr.status === 422 && body?.errors) {
-                    Object.entries(body.errors).forEach(([field, msgs]) => fieldError(field, msgs[0]));
+                if (xhr.status === 422 && body?.error?.fields) {
+                    Object.entries(body.error.fields).forEach(([field, msgs]) => fieldError(field, msgs[0]));
                     return;
                 }
                 if (xhr.status === 419 || xhr.status === 401) { window.location.assign('/login'); return; }

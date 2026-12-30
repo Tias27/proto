@@ -103,7 +103,7 @@ class UploadTest extends TestCase
     #[DataProvider('invalidFiles')]
     public function test_file_with_wrong_content_is_rejected_and_nothing_is_saved(\Closure $make): void
     {
-        $this->upload(['file' => $make()])->assertUnprocessable()->assertJsonValidationErrors('file');
+        $this->upload(['file' => $make()])->assertUnprocessable()->assertJsonValidationErrors('file', 'error.fields');
 
         $this->assertSame(0, Report::count());
         $this->assertSame([], Storage::disk('local')->allFiles());
@@ -116,14 +116,14 @@ class UploadTest extends TestCase
         $big = UploadedFile::fake()->create('besar.pdf', 1100, 'application/pdf');
 
         $this->upload(['file' => $big])->assertUnprocessable()
-            ->assertJsonPath('errors.file.0', 'Ukuran file melebihi batas 1 MB.');
+            ->assertJsonPath('error.fields.file.0', 'Ukuran file melebihi batas 1 MB.');
         $this->assertSame([], Storage::disk('local')->allFiles());
     }
 
     public function test_metadata_is_required(): void
     {
         $this->actingAs($this->pentester)->postJson('/reports', ['file' => SampleFiles::pdf()])
-            ->assertUnprocessable()->assertJsonValidationErrors(['project_name', 'project_code']);
+            ->assertUnprocessable()->assertJsonValidationErrors(['project_name', 'project_code'], 'error.fields');
         $this->assertSame(0, Report::count());
     }
 

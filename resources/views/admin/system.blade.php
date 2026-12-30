@@ -3,6 +3,31 @@
     <x-page-header title="Status sistem" subtitle="Kesiapan alat pemrosesan dokumen, kemampuan AI yang terverifikasi, dan antrean job." />
 
     <div class="space-y-4">
+        {{-- PRD 21.3: syarat sebelum laporan asli boleh diproses (informasi, tidak memblokir proses) --}}
+        @php $gateReady = collect($gate)->every(fn ($c) => $c['status'] === 'ok'); @endphp
+        <section class="card" aria-labelledby="h-gate">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-ink-200 px-4 py-3">
+                <h2 id="h-gate" class="text-base font-extrabold">Syarat sebelum laporan asli diproses (PRD 21.3)</h2>
+                <span @class(['badge', 'text-emerald-800 bg-emerald-50 ring-emerald-200' => $gateReady, 'text-red-700 bg-red-50 ring-red-200' => ! $gateReady])>
+                    <x-icon :name="$gateReady ? 'check' : 'x-mark'" class="h-3.5 w-3.5" />{{ $gateReady ? 'Semua syarat terpenuhi' : 'Belum siap: pakai laporan dummy saja' }}
+                </span>
+            </div>
+            <ul class="divide-y divide-ink-100">
+                @foreach ($gate as $c)
+                    <li class="flex gap-3 px-4 py-3 text-sm">
+                        <span @class(['mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full',
+                            'bg-emerald-100 text-emerald-700' => $c['status'] === 'ok', 'bg-red-100 text-red-700' => $c['status'] === 'fail', 'bg-ink-100 text-ink-600' => $c['status'] === 'manual'])>
+                            <x-icon :name="['ok' => 'check', 'fail' => 'x-mark', 'manual' => 'eye'][$c['status']]" class="h-3 w-3" />
+                        </span>
+                        <div class="min-w-0">
+                            <p class="font-semibold text-ink-900">{{ $c['label'] }} <span class="sr-only">({{ ['ok' => 'terpenuhi', 'fail' => 'belum terpenuhi', 'manual' => 'periksa manual'][$c['status']] }})</span></p>
+                            <p class="mt-0.5 text-ink-600">{{ $c['detail'] }}</p>
+                        </div>
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+
         @if (! collect($ai)->firstWhere('label', 'Transport')['ok'])
             <x-warning-banner title="Endpoint AI memakai HTTP">
                 Hanya boleh dipakai untuk uji dengan laporan dummy. Laporan asli baru boleh diproses setelah gerbang PRD 21.3 terpenuhi, termasuk endpoint HTTPS atau VPN.

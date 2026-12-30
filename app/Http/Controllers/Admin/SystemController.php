@@ -7,6 +7,7 @@ use App\Models\ValidationRun;
 use App\Services\Ai\AiCapabilities;
 use App\Services\Audit\AuditLogger;
 use App\Services\Documents\ToolChecker;
+use App\Services\System\ProductionGate;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
@@ -17,11 +18,12 @@ use Illuminate\View\View;
  */
 class SystemController extends Controller
 {
-    public function index(ToolChecker $tools, AiCapabilities $ai): View
+    public function index(ToolChecker $tools, AiCapabilities $ai, ProductionGate $gate): View
     {
         $probe = $ai->probe();
 
         return view('admin.system', [
+            'gate' => $gate->checks(),
             'tools' => $tools->status(),
             'toolsCheckedAt' => $this->toolsCheckedAt(),
             'ai' => $ai->summary(),

@@ -49,6 +49,19 @@ class ErrorHandlingTest extends TestCase
     {
         config(['app.debug' => false]);
         $this->get('/_test/boom')->assertStatus(500)->assertSee('Terjadi kesalahan')->assertDontSee('detail internal rahasia');
-        $this->getJson('/_test/boom')->assertStatus(500)->assertDontSee('detail internal rahasia');
+        $this->getJson('/_test/boom')->assertStatus(500)->assertDontSee('detail internal rahasia')
+            ->assertJsonPath('data', null)->assertJsonPath('error.code', 'HTTP_500')
+            ->assertJsonPath('error.message', 'Terjadi kesalahan. Silakan coba beberapa saat lagi.')
+            ->assertJsonStructure(['data', 'error' => ['code', 'message', 'reference']]);
+    }
+
+    public function test_json_validation_and_unauthenticated_errors_use_design_format(): void
+    {
+        $this->getJson('/dashboard')->assertUnauthorized()
+            ->assertExactJson(['data' => null, 'error' => ['code' => 'HTTP_401', 'message' => 'Sesi Anda telah berakhir. Silakan login kembali.']]);
+
+        $this->actingAs(User::factory()->pentester()->create())->postJson('/reports', [])
+            ->assertUnprocessable()->assertJsonPath('data', null)->assertJsonPath('error.code', 'VALIDATION')
+            ->assertJsonValidationErrors(['file', 'project_name'], 'error.fields');
     }
 }

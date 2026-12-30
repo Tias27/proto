@@ -7,12 +7,16 @@ use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\RequireFreshPassword;
 use App\Http\Middleware\SecurityHeaders;
 use App\Services\Workflow\InvalidTransition;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Exceptions\PostTooLargeException;
 use Illuminate\Http\Request;
 use Illuminate\Session\TokenMismatchException;
+use Illuminate\Support\Facades\Context;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -86,6 +90,43 @@ return Application::configure(basePath: dirname(__DIR__))
                 default => $e->getMessage() ?: 'Permintaan tidak dapat diproses.',
             };
 
-            return response()->json(['data' => null, 'error' => ['code' => 'HTTP_'.$status, 'message' => $message]], $status, $e->getHeaders());
+            $error = ['code' => 'HTTP_'.$status, 'message' => $message] + ($status >= 500 ? ['reference' => Context::get('request_id')] : []);
+
+            return response()->json(['data' => null, 'error' => $error], $status, $e->getHeaders());
+        });
+
+        // DESIGN 11.1: validasi gagal pada permintaan JSON. Pesan per field di error.fields.
+        $exceptions->render(function (ValidationException $e, Request $request) {
+            if (! $request->expectsJson()) {
+                return null;
+            }
+
+            return response()->json(['data' => null, 'error' => [
+                'code' => 'VALIDATION', 'message' => 'Periksa kembali isian Anda.', 'fields' => $e->errors(),
+            ]], $e->status);
+        });
+
+        // DESIGN 11.1: belum login atau sesi berakhir pada permintaan JSON.
+        $exceptions->render(function (AuthenticationException $e, Request $request) {
+            if (! $request->expectsJson()) {
+                return null;
+            }
+
+            return response()->json(['data' => null, 'error' => [
+                'code' => 'HTTP_401', 'message' => 'Sesi Anda telah berakhir. Silakan login kembali.',
+            ]], 401);
+        });
+
+        // ERR-13, DESIGN 11.1: error tak terduga pada permintaan JSON memakai format seragam dengan kode referensi, tanpa
+        // detail teknis. Exception tetap dilaporkan ke log. Saat APP_DEBUG=true detail bawaan Laravel dipakai untuk pengembang.
+        $exceptions->render(function (Throwable $e, Request $request) {
+            if (! $request->expectsJson() || config('app.debug') || $e instanceof HttpExceptionInterface
+                || $e instanceof ValidationException || $e instanceof AuthenticationException || $e instanceof HttpResponseException) {
+                return null;
+            }
+
+            return response()->json(['data' => null, 'error' => [
+                'code' => 'HTTP_500', 'message' => 'Terjadi kesalahan. Silakan coba beberapa saat lagi.', 'reference' => Context::get('request_id'),
+            ]], 500);
         });
     })->create();
