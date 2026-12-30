@@ -1,6 +1,8 @@
 <x-app-layout title="Aturan Validasi">
     {{-- FR-CLS-03, PRD 15.1, DESIGN 19.11 --}}
-    <x-page-header title="Aturan validasi" :subtitle="'Pemetaan temuan pemeriksaan ke klasifikasi finding. Versi himpunan aturan saat ini: '.$setVersion.'.'" />
+    <x-page-header title="Aturan validasi" :subtitle="'Pemetaan temuan pemeriksaan ke klasifikasi finding. Versi himpunan aturan saat ini: '.$setVersion.'.'">
+        <a href="{{ route('admin.rules.export') }}" class="btn-secondary"><x-icon name="download" class="h-4 w-4" />Unduh JSON</a>
+    </x-page-header>
 
     <div class="space-y-4">
         <x-warning-banner title="Semua aturan berstatus USULAN">

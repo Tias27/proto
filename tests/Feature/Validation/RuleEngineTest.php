@@ -119,4 +119,27 @@ class RuleEngineTest extends TestCase
         $this->assertSame(1, $rule->refresh()->version);
         $this->assertTrue($rule->is_enabled);
     }
+
+    public function test_admin_downloads_current_rules_as_json(): void
+    {
+        $admin = User::factory()->create(['role' => Role::Admin]);
+        $rule = ValidationRule::current()->where('code', 'NAME_TOO_GENERIC')->firstOrFail();
+        app(RuleEngine::class)->update($rule, ['is_enabled' => false, 'default_class' => 'MAJOR'], $admin->id);
+
+        $this->actingAs($admin)->get(route('admin.rules.index'))->assertSee(route('admin.rules.export'));
+        $response = $this->actingAs($admin)->get(route('admin.rules.export'))->assertOk()
+            ->assertHeader('Content-Type', 'application/json')
+            ->assertDownload('aturan-validasi-v2.json');
+        $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
+
+        $json = json_decode($response->streamedContent(), true);
+        $this->assertSame(2, $json['rule_set_version']);
+        $this->assertCount(count(DefaultRules::all()), $json['rules'], 'hanya versi aturan yang berlaku');
+        $exported = collect($json['rules'])->firstWhere('code', 'NAME_TOO_GENERIC');
+        $this->assertSame([2, false, 'MAJOR'], [$exported['version'], $exported['is_enabled'], $exported['default_class']]);
+        $this->assertNotEmpty($exported['description']);
+        $this->assertArrayHasKey('condition', $exported);
+
+        $this->actingAs(User::factory()->create(['role' => Role::Pentester]))->get(route('admin.rules.export'))->assertForbidden();
+    }
 }

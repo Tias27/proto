@@ -12,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * FR-CLS-03, DESIGN 19.11: Admin mengaktifkan, menonaktifkan, dan mengubah klasifikasi default aturan.
@@ -33,6 +34,25 @@ class RuleController extends Controller
             'setVersion' => $this->rules->setVersion(),
             'categories' => DefaultRules::CATEGORY_LABELS,
         ]);
+    }
+
+    /**
+     * FR-ADM-01, DESIGN 19.11: unduh aturan yang berlaku sebagai JSON untuk cadangan. Isinya sama dengan snapshot aturan
+     * yang dibekukan di setiap run validasi (BR-15), ditambah deskripsi agar mudah dibaca.
+     */
+    public function export(): StreamedResponse
+    {
+        Gate::authorize('viewAny', ValidationRule::class);
+        $descriptions = ValidationRule::current()->pluck('description', 'code');
+        $payload = [
+            'rule_set_version' => $this->rules->setVersion(),
+            'exported_at' => now()->utc()->toIso8601String(),
+            'rules' => array_map(fn (array $r) => ['code' => $r['code'], 'description' => $descriptions[$r['code']] ?? null] + $r, $this->rules->snapshot()),
+        ];
+
+        return response()->streamDownload(function () use ($payload) {
+            echo json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        }, 'aturan-validasi-v'.$payload['rule_set_version'].'.json', ['Content-Type' => 'application/json', 'Cache-Control' => 'private, no-store']);
     }
 
     public function update(Request $request, ValidationRule $rule): RedirectResponse

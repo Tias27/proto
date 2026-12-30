@@ -69,6 +69,7 @@ Route::middleware(['auth', 'active', 'password.fresh'])->group(function () {
         Route::post('/kb/documents/{document}/deactivate', [Admin\KbController::class, 'deactivate'])->name('kb.documents.deactivate');
         // FR-CLS-03
         Route::get('/rules', [Admin\RuleController::class, 'index'])->name('rules.index');
+        Route::get('/rules/export', [Admin\RuleController::class, 'export'])->name('rules.export');
         Route::patch('/rules/{rule}', [Admin\RuleController::class, 'update'])->name('rules.update');
         Route::get('/templates', [Admin\TemplateController::class, 'index'])->name('templates.index');
         Route::post('/templates', [Admin\TemplateController::class, 'store'])->name('templates.store');
