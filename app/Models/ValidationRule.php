@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\FindingClass;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ValidationRule extends Model
 {
@@ -25,5 +26,10 @@ class ValidationRule extends Model
     public function scopeCurrent(Builder $q): Builder
     {
         return $q->where('is_current', true);
+    }
+
+    public function changer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'changed_by');
     }
 }

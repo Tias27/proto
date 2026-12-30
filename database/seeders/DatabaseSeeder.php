@@ -12,6 +12,7 @@ class DatabaseSeeder extends Seeder
             SamplingUserSeeder::class,
             TemplateProfileSeeder::class,
             KbDummySeeder::class,
+            ValidationRuleSeeder::class,
         ]);
     }
 }

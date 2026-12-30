@@ -16,6 +16,7 @@ Route::pattern('user', '[0-9]+');
 Route::pattern('image', '[0-9]+');
 Route::pattern('template', '[0-9]+');
 Route::pattern('document', '[0-9]+');
+Route::pattern('rule', '[0-9]+');
 
 Route::redirect('/', '/dashboard');
 
@@ -62,6 +63,9 @@ Route::middleware(['auth', 'active', 'password.fresh'])->group(function () {
         Route::get('/kb/documents/{document}', [Admin\KbController::class, 'show'])->name('kb.documents.show');
         Route::post('/kb/documents/{document}/versions', [Admin\KbController::class, 'storeVersion'])->middleware('throttle:uploads')->name('kb.versions.store');
         Route::post('/kb/documents/{document}/deactivate', [Admin\KbController::class, 'deactivate'])->name('kb.documents.deactivate');
+        // FR-CLS-03
+        Route::get('/rules', [Admin\RuleController::class, 'index'])->name('rules.index');
+        Route::patch('/rules/{rule}', [Admin\RuleController::class, 'update'])->name('rules.update');
         Route::get('/templates', [Admin\TemplateController::class, 'index'])->name('templates.index');
         Route::post('/templates', [Admin\TemplateController::class, 'store'])->name('templates.store');
         Route::get('/templates/{template}', [Admin\TemplateController::class, 'show'])->name('templates.show');

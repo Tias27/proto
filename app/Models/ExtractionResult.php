@@ -19,4 +19,9 @@ class ExtractionResult extends Model
     {
         return $this->belongsTo(ReportRevision::class, 'revision_id');
     }
+
+    public function templateProfile(): BelongsTo
+    {
+        return $this->belongsTo(TemplateProfile::class);
+    }
 }
