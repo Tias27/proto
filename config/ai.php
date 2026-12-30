@@ -22,6 +22,8 @@ return [
     'max_context_tokens' => env('AI_MAX_CONTEXT_TOKENS') ? (int) env('AI_MAX_CONTEXT_TOKENS') : null,
     // PRD 21.3 / SEC-08 / SEC-16: HTTP hanya boleh di lingkungan uji dengan data dummy.
     'allow_insecure_http' => (bool) env('AI_ALLOW_INSECURE_HTTP', false),
+    // File CA bundle untuk verifikasi sertifikat HTTPS bila PHP belum punya (curl.cainfo kosong). Verifikasi tidak pernah dimatikan.
+    'ca_bundle' => env('AI_CA_BUNDLE') ?: null,
 
     'rag' => [
         'chunk_size' => 1500,
@@ -31,7 +33,18 @@ return [
         'rrf_k' => 60,
         // Bila total chunk aktif <= nilai ini, kosinus dihitung terhadap seluruh chunk aktif (RAG-05).
         'full_scan_limit' => 3000,
-        'min_cosine' => 0.25,
+        'min_cosine' => (float) env('AI_EMBEDDING_MIN_COSINE', 0.25),
+        // Hasil yang hanya ditemukan lewat vektor harus melebihi rata-rata kosinus sebesar nilai ini (ERR-08).
+        // 0,035 dikalibrasi pada KB dummy dengan gemini-embedding-2; kalibrasi ulang dengan KB asli (RAG-08).
+        'min_cosine_margin' => (float) env('AI_EMBEDDING_MIN_MARGIN', 0.035),
         'embedding_batch' => 16,
+        // Stopword InnoDB bawaan hanya bahasa Inggris. Kata fungsi bahasa Indonesia ini dibuang dari query FULLTEXT
+        // agar kata umum (mis. "ini") tidak membuat chunk tak relevan tampak cocok (ERR-08).
+        'fulltext_stopwords' => [
+            'ada', 'adalah', 'agar', 'akan', 'anda', 'apa', 'atau', 'bagi', 'bahwa', 'belum', 'bisa', 'dalam', 'dan', 'dapat',
+            'dari', 'dengan', 'harus', 'hanya', 'ini', 'itu', 'juga', 'kami', 'karena', 'kita', 'lebih', 'masih', 'mereka',
+            'oleh', 'pada', 'para', 'saat', 'saja', 'sangat', 'saya', 'sebagai', 'secara', 'sedang', 'setiap', 'sudah',
+            'tersebut', 'tidak', 'untuk', 'yaitu', 'yang',
+        ],
     ],
 ];

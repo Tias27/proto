@@ -97,6 +97,29 @@ class KbIngestor
         });
     }
 
+    /**
+     * Hitung ulang embedding satu versi (mis. setelah model embedding diganti; vektor model lain tidak dipakai, RAG-03).
+     * Chunk dan status versi tidak berubah; hanya vektor dan status embedding.
+     *
+     * @return array{before: string, after: string, embedded: int, chunks: int}
+     */
+    public function reembed(KbVersion $version): array
+    {
+        $version->loadMissing('document');
+        $before = $version->embedding_status.($version->embedding_model ? " ({$version->embedding_model})" : '');
+        DB::transaction(function () use ($version) {
+            KbChunkEmbedding::whereIn('kb_chunk_id', KbChunk::where('kb_version_id', $version->id)->select('id'))->delete();
+            KbChunk::where('kb_version_id', $version->id)->update(['embedding_status' => 'pending']);
+            $version->forceFill(['embedded_count' => 0, 'embedding_status' => 'none', 'embedding_model' => null])->save();
+        });
+        $this->embed($version);
+        $after = $version->embedding_status.($version->embedding_model ? " ({$version->embedding_model})" : '');
+        $this->audit->log('kb.reembedded', $version, before: ['embedding' => $before],
+            after: ['embedding' => $after, 'embedded' => $version->embedded_count, 'chunks' => $version->chunk_count]);
+
+        return ['before' => $before, 'after' => $after, 'embedded' => $version->embedded_count, 'chunks' => $version->chunk_count];
+    }
+
     private function embed(KbVersion $version): void
     {
         $model = $this->capabilities->embeddingModel();

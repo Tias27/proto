@@ -226,6 +226,34 @@ class KbTest extends TestCase
         $this->assertSame('fulltext', $this->retriever()->retrieve('skor cvss', [$version->id])->mode);
     }
 
+    /** Dokumen yang diproses sebelum embedding tersedia, atau dengan model lain, dihitung ulang tanpa mengubah chunk. */
+    public function test_kb_reembed_command_embeds_active_versions_with_current_model(): void
+    {
+        $doc = $this->upload("# Satu\n\nSkor CVSS.\n\n# Dua\n\nCookie.");
+        $version = $doc->activeVersion;
+        $chunkIds = KbChunk::orderBy('id')->pluck('id')->all();
+        $this->assertSame('unavailable', $version->embedding_status);
+
+        $this->artisan('kb:reembed')->assertExitCode(1)->expectsOutputToContain('Embedding belum dikonfigurasi');
+
+        config(['ai.embedding_model' => 'embed-uji']);
+        $this->artisan('kb:reembed')->assertExitCode(0);
+        $version->refresh();
+        $this->assertSame(['complete', 'embed-uji', 2], [$version->embedding_status, $version->embedding_model, $version->embedded_count]);
+        $this->assertSame($chunkIds, KbChunk::orderBy('id')->pluck('id')->all(), 'chunk tidak diubah');
+        $this->assertSame('active', $version->status);
+        $this->assertTrue(AuditLog::where('action', 'kb.reembedded')->where('subject_id', $version->id)->exists());
+
+        $this->artisan('kb:reembed')->assertExitCode(0)->expectsOutputToContain('Semua versi aktif sudah memakai embed-uji');
+
+        // Ganti model: vektor lama diganti, tidak dicampur (RAG-03).
+        config(['ai.embedding_model' => 'model-baru']);
+        $this->fakeEmbeddings->model = 'model-baru';
+        $this->artisan('kb:reembed')->assertExitCode(0);
+        $this->assertSame(['model-baru'], KbChunkEmbedding::distinct()->pluck('model')->all());
+        $this->assertSame(2, KbChunkEmbedding::count());
+    }
+
     public function test_query_embedding_failure_falls_back_to_fulltext(): void
     {
         config(['ai.embedding_model' => 'embed-uji']);

@@ -88,6 +88,20 @@ class KbChunkerTest extends TestCase
     {
         $this->assertSame('SQL Injection pada CWE 89 A03 2021', KbRetriever::fulltextTerms('SQL Injection pada [[DOMAIN_01]] (CWE-89), A03:2021!'));
         $this->assertSame('', KbRetriever::fulltextTerms('[[IP_01]] ...'));
+        $this->assertSame('Cuaca hari cerah', KbRetriever::fulltextTerms('Cuaca hari INI cerah, yang', ['ini', 'yang']));
+    }
+
+    /** ERR-08 jalur vektor: hanya-vektor wajib melebihi rata-rata + margin; yang juga cocok FULLTEXT cukup ambang absolut. */
+    public function test_vector_relevance_uses_margin_above_mean(): void
+    {
+        // Pola gemini-embedding-2: query acak tetap berkosinus ~0,6 ke semua chunk.
+        $random = [1 => 0.629, 2 => 0.61, 3 => 0.60, 4 => 0.59, 5 => 0.585];
+        $this->assertSame([], KbRetriever::relevantByCosine($random, [], 0.25, 0.035));
+
+        $relevant = [1 => 0.74, 2 => 0.62, 3 => 0.60, 4 => 0.59, 5 => 0.58];
+        $this->assertSame([1], array_keys(KbRetriever::relevantByCosine($relevant, [], 0.25, 0.035)));
+        $this->assertSame([1, 3], array_keys(KbRetriever::relevantByCosine($relevant, [3], 0.25, 0.035)), 'kandidat FULLTEXT tetap dipakai');
+        $this->assertSame([], KbRetriever::relevantByCosine([1 => 0.2], [1], 0.25, 0.035), 'di bawah ambang absolut');
     }
 
     public function test_cosine(): void

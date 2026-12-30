@@ -57,8 +57,8 @@ abstract class HttpAiClient
                     return [$json, $this->elapsed($start), $attempt];
                 }
                 $error = $this->failure($response);
-            } catch (ConnectionException) {
-                $error = new AiException('ERR-05', 'Endpoint AI tidak dapat dijangkau atau melewati batas waktu.');
+            } catch (ConnectionException $e) {
+                $error = self::connectionError($e);
             }
 
             if ($error->errorCode !== 'ERR-05' || $attempt > $maxRetries) {
@@ -79,14 +79,24 @@ abstract class HttpAiClient
         $this->guard();
         try {
             $response = $this->http(15)->get($this->url($path));
-        } catch (ConnectionException) {
-            throw new AiException('ERR-05', 'Endpoint AI tidak dapat dijangkau.');
+        } catch (ConnectionException $e) {
+            throw self::connectionError($e);
         }
         if (! $response->successful()) {
             throw $this->failure($response);
         }
 
         return (array) $response->json();
+    }
+
+    /** Kegagalan sertifikat dibedakan dari jaringan agar penyebabnya terlihat di ai:probe. */
+    private static function connectionError(ConnectionException $e): AiException
+    {
+        if (preg_match('/cURL error (60|77)\b/', $e->getMessage())) {
+            return new AiException('AI-CONFIG', 'Sertifikat HTTPS endpoint tidak dapat diverifikasi: isi AI_CA_BUNDLE dengan path file CA bundle.');
+        }
+
+        return new AiException('ERR-05', 'Endpoint AI tidak dapat dijangkau atau melewati batas waktu.');
     }
 
     protected function failure(Response $response): AiException
@@ -120,9 +130,18 @@ abstract class HttpAiClient
 
     private function http(int $timeout): PendingRequest
     {
-        return $this->authenticate(Http::acceptJson())
+        $request = $this->authenticate(Http::acceptJson())
             ->connectTimeout(min(10, $timeout))
             ->timeout($timeout);
+        $bundle = $this->config['ca_bundle'] ?? null;
+        if ($bundle) {
+            if (! is_file($bundle)) {
+                throw new AiException('AI-CONFIG', 'AI_CA_BUNDLE menunjuk file yang tidak ada.');
+            }
+            $request->withOptions(['verify' => $bundle]);
+        }
+
+        return $request;
     }
 
     private function url(string $path): string

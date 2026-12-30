@@ -74,7 +74,7 @@ class KbRetriever
     public function retrieve(string $query, array $versionIds, ?int $topK = null): KbRetrieval
     {
         $topK ??= (int) config('ai.rag.top_k');
-        $terms = self::fulltextTerms($query);
+        $terms = self::fulltextTerms($query, (array) config('ai.rag.fulltext_stopwords', []));
         if (! $versionIds || $terms === '') {
             return new KbRetrieval('fulltext', []);
         }
@@ -142,20 +142,40 @@ class KbRetriever
             $base->whereIn('kb_chunk_embeddings.kb_chunk_id', $candidateIds ?: [0]);
         }
 
-        $min = (float) config('ai.rag.min_cosine');
-        $scores = [];
+        $all = [];
         $base->select(['kb_chunk_embeddings.id', 'kb_chunk_embeddings.kb_chunk_id', 'kb_chunk_embeddings.vector'])
-            ->chunkById(500, function ($rows) use ($q, $min, &$scores) {
+            ->chunkById(500, function ($rows) use ($q, &$all) {
                 foreach ($rows as $row) {
-                    $cos = self::cosine($q, KbChunkEmbedding::unpack($row->vector));
-                    if ($cos >= $min) {
-                        $scores[(int) $row->kb_chunk_id] = $cos;
-                    }
+                    $all[(int) $row->kb_chunk_id] = self::cosine($q, KbChunkEmbedding::unpack($row->vector));
                 }
             }, 'kb_chunk_embeddings.id', 'id');
+
+        $scores = self::relevantByCosine($all, $candidateIds, (float) config('ai.rag.min_cosine'), (float) config('ai.rag.min_cosine_margin'));
         arsort($scores);
 
         return array_slice($scores, 0, (int) config('ai.rag.fulltext_candidates'), true);
+    }
+
+    /**
+     * ERR-08 untuk jalur vektor. Model embedding modern memberi kosinus tinggi bahkan untuk teks yang tidak berhubungan
+     * (gemini-embedding-2: sekitar 0,5-0,63 untuk query acak), sehingga ambang absolut saja tidak cukup.
+     * - Chunk yang juga cocok FULLTEXT: cukup lolos ambang absolut `min_cosine`.
+     * - Chunk yang hanya ditemukan vektor: kosinusnya juga harus melebihi rata-rata kosinus seluruh chunk yang dihitung
+     *   sebesar `min_cosine_margin`. Nilai awal dikalibrasi pada KB dummy; dikalibrasi ulang dengan RAG-08.
+     *
+     * @param  array<int, float>  $all  chunk_id => kosinus
+     * @param  list<int>  $fulltextIds
+     * @return array<int, float>
+     */
+    public static function relevantByCosine(array $all, array $fulltextIds, float $min, float $margin): array
+    {
+        if ($all === []) {
+            return [];
+        }
+        $floor = count($all) >= 2 ? max($min, array_sum($all) / count($all) + $margin) : $min;
+        $fulltext = array_flip($fulltextIds);
+
+        return array_filter($all, fn ($cos, $id) => $cos >= $floor || (isset($fulltext[$id]) && $cos >= $min), ARRAY_FILTER_USE_BOTH);
     }
 
     /**
@@ -237,12 +257,15 @@ class KbRetriever
     /**
      * Teks pencarian FULLTEXT: token sensor ([[DOMAIN_01]]) dan tanda baca dibuang, panjang dibatasi.
      */
-    public static function fulltextTerms(string $query): string
+    /** @param list<string> $stopwords */
+    public static function fulltextTerms(string $query, array $stopwords = []): string
     {
         $q = preg_replace('/\[\[[A-Z]+_\d+\]\]/', ' ', $query) ?? '';
         $q = preg_replace('/[^\p{L}\p{N}]+/u', ' ', $q) ?? '';
+        $stop = array_flip($stopwords);
+        $words = array_filter(preg_split('/\s+/u', trim($q), -1, PREG_SPLIT_NO_EMPTY), fn ($w) => ! isset($stop[mb_strtolower($w)]));
 
-        return trim(mb_substr(trim($q), 0, 1000));
+        return trim(mb_substr(implode(' ', $words), 0, 1000));
     }
 
     /**
