@@ -7,13 +7,18 @@
     <title>{{ isset($title) ? $title.' · ' : '' }}{{ config('app.name') }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="font-sans antialiased">
 @php
     $menu = \App\Support\Menu::for(auth()->user());
     $me = auth()->user();
+    // UI v2 dipratinjau di role pentester dulu; role lain menyusul setelah disetujui.
+    $v2 = $me->isPentester();
     $initials = collect(preg_split('~\s+~', trim($me->name)))->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->implode('');
 @endphp
+<body class="antialiased {{ $v2 ? 'ui-v2 font-geist' : 'font-sans' }}">
 <a href="#konten" class="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 btn-secondary">Lompat ke konten</a>
+@if ($v2)
+    @include('layouts.partials.shell-v2')
+@else
 <div class="min-h-screen lg:flex lg:py-3 lg:pr-3">
     {{-- Bingkai teal: sidebar tampil dari lg; di bawahnya memakai tombol menu dan panel samping (DESIGN 21.2). --}}
     <aside class="hidden lg:flex lg:w-64 lg:shrink-0 lg:flex-col lg:sticky lg:top-3 lg:h-[calc(100vh-1.5rem)]">
@@ -27,8 +32,8 @@
         </aside>
     </div>
 
-    <div class="flex-1 min-w-0 flex flex-col bg-white lg:rounded-sheet min-h-screen lg:min-h-0">
-        <header class="sticky top-0 z-30 flex items-center gap-3 bg-white/95 backdrop-blur px-4 sm:px-6 lg:px-10 h-16 lg:rounded-t-sheet border-b border-ink-100 lg:border-0">
+    <div class="sheet flex-1 min-w-0 flex flex-col bg-white lg:rounded-sheet min-h-screen lg:min-h-0">
+        <header class="sheet-header sticky top-0 z-30 flex items-center gap-3 bg-white/95 backdrop-blur px-4 sm:px-6 lg:px-10 h-16 lg:rounded-t-sheet border-b border-ink-100 lg:border-0">
             <button type="button" class="lg:hidden btn-secondary !min-h-[40px] !px-3" data-toggle="#mobile-nav" aria-controls="mobile-nav" aria-expanded="false" aria-label="Buka menu">
                 <x-icon name="menu" />
             </button>
@@ -48,6 +53,7 @@
         </main>
     </div>
 </div>
+@endif
 
 {{-- EvidenceViewer: pratinjau gambar dengan zoom (DESIGN 20). --}}
 <dialog id="image-viewer" class="modal !max-w-5xl">

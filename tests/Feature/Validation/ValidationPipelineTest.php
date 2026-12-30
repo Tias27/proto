@@ -354,7 +354,9 @@ class ValidationPipelineTest extends TestCase
 
         $this->actingAs($this->owner)->get($url)->assertOk()
             // Temuan bermasalah tampil lebih dulu, pemeriksaan yang sesuai dirangkum di bawahnya.
-            ->assertSeeInOrder(['Deskripsi', 'Tidak sesuai', 'pemeriksaan sesuai', 'Nama finding', 'Severity dan CVSS', 'Standar dan referensi', 'Bukti', 'Skor CVSS dihitung ulang'])
+            // Pentester melihat bahasa awam (UI v2); reviewer tetap melihat istilah resmi.
+            ->assertSeeInOrder(['Deskripsi', 'Tidak sesuai', 'bagian sudah sesuai', 'Nama finding', 'Tingkat bahaya dan CVSS', 'Standar yang dirujuk', 'Bukti', 'Perhitungan ulang CVSS'])
+            ->assertSee('Cara membaca hasil')
             ->assertSee('Deskripsi perlu menjelaskan dampak pada 10.20.30.40.')
             ->assertDontSee('[[IP_01]]')
             ->assertSee('Tambahkan penjelasan pada deskripsi.')
@@ -364,7 +366,15 @@ class ValidationPipelineTest extends TestCase
             ->assertSee('Aturan v1 · validasi-v1')
             ->assertDontSee('fake-model');
 
-        $this->actingAs(User::factory()->reviewer()->create())->get($url)->assertOk()->assertSee('fake-model');
+        // Saklar mode lengkap: pentester melihat istilah resmi dan rincian teknis.
+        $this->actingAs($this->owner)->post(route('ui.mode'), ['detail' => 1])->assertRedirect();
+        $this->actingAs($this->owner)->get($url)->assertOk()
+            ->assertSee('Skor CVSS dihitung ulang')->assertSee('Standar dan referensi')->assertSee('pemeriksaan sesuai')
+            ->assertSee('Perlu review manusia')->assertDontSee('bagian sudah sesuai');
+        $this->actingAs($this->owner)->post(route('ui.mode'), ['detail' => 'bukan'])->assertSessionHasErrors('detail');
+
+        $this->actingAs(User::factory()->reviewer()->create())->get($url)->assertOk()->assertSee('fake-model')
+            ->assertSee('Skor CVSS dihitung ulang')->assertSee('Standar dan referensi')->assertDontSee('Cara membaca hasil');
         $this->actingAs(User::factory()->pentester()->create())->get($url)->assertNotFound();
     }
 }

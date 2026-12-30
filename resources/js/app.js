@@ -2,6 +2,7 @@
 import './bootstrap';
 import { initUpload } from './upload';
 import { initPolling } from './polling';
+import { initMotion } from './motion';
 
 function onReady(fn) {
     if (document.readyState !== 'loading') fn();
@@ -9,6 +10,8 @@ function onReady(fn) {
 }
 
 onReady(() => {
+    initMotion();
+
     // Toggle elemen: <button data-toggle="#id">
     document.querySelectorAll('[data-toggle]').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -142,6 +145,8 @@ onReady(() => {
     document.addEventListener('click', (e) => {
         const chip = e.target.closest('[data-open-details]');
         const target = chip && document.getElementById(chip.dataset.openDetails);
-        if (target) target.open = true;
+        if (!target) return;
+        // Buka juga <details> pembungkusnya agar blok referensi benar-benar terlihat.
+        for (let d = target; d; d = d.parentElement?.closest('details')) d.open = true;
     });
 });

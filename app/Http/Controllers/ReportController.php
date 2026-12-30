@@ -27,7 +27,7 @@ class ReportController extends Controller
     {
         $filters = ReportFilters::validate($request);
         $reports = ReportFilters::apply(Report::ownedBy($request->user()), $filters)
-            ->with('currentRevision.latestCompletedRun')
+            ->with(['currentRevision.latestCompletedRun', 'currentRevision.file'])
             ->latest('updated_at')->paginate(15)->withQueryString();
 
         return view('reports.index', [

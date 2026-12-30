@@ -1,7 +1,7 @@
 <x-app-layout title="Unggah Revisi">
     {{-- Upload Laporan mode revisi (DESIGN 19.3, FR-UPL-05) --}}
     <x-page-header :title="'Unggah revisi: '.$report->project_name" subtitle="Revisi baru mendapat nomor berikutnya dan terhubung ke revisi sebelumnya. Revisi lama tidak berubah." />
-    <div class="max-w-3xl space-y-4">
+    <div class="max-w-6xl space-y-4">
         <x-warning-banner :title="'Laporan '.$report->statusLabelFor(auth()->user())">
             @if ($returnNotes->isNotEmpty())
                 <ul class="mt-1 space-y-2">

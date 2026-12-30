@@ -12,7 +12,7 @@ class AccessControlTest extends TestCase
 
     public function test_dashboard_differs_per_role(): void
     {
-        $this->actingAs(User::factory()->pentester()->create())->get('/dashboard')->assertOk()->assertSee('Status laporan Anda');
+        $this->actingAs(User::factory()->pentester()->create())->get('/dashboard')->assertOk()->assertSee('Perlu tindakan Anda')->assertSee('Belum ada laporan.');
         $this->actingAs(User::factory()->reviewer()->create())->get('/dashboard')->assertOk()->assertSee('Antrean laporan yang sudah diteruskan');
         $this->actingAs(User::factory()->admin()->create())->get('/dashboard')->assertOk()->assertSee('Kesehatan sistem');
     }

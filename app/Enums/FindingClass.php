@@ -18,6 +18,26 @@ enum FindingClass: string
         };
     }
 
+    /** Padanan awam untuk audiens non-teknis (UI v2). */
+    public function plainLabel(): string
+    {
+        return match ($this) {
+            self::Pass => 'Sudah sesuai',
+            self::Minor => 'Perbaikan kecil',
+            self::Major => 'Perbaikan besar',
+        };
+    }
+
+    /** Arti klasifikasi dalam satu kalimat (PRD 15.1). */
+    public function meaning(): string
+    {
+        return match ($this) {
+            self::Pass => 'Finding sudah ditulis lengkap dan sesuai standar.',
+            self::Minor => 'Ada kekurangan kecil, misalnya penulisan atau kelengkapan, yang tidak mengubah isi finding.',
+            self::Major => 'Isi finding salah, bertentangan, atau kurang hal penting, sehingga wajib diperbaiki.',
+        };
+    }
+
     public function badgeClasses(): string
     {
         return match ($this) {

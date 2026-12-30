@@ -8,6 +8,7 @@ use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\RevisionController;
 use App\Http\Controllers\RevisionFileController;
 use App\Http\Controllers\RevisionImageController;
+use App\Http\Controllers\UiModeController;
 use Illuminate\Support\Facades\Route;
 
 Route::pattern('report', '[0-9]+');
@@ -27,6 +28,7 @@ Route::middleware(['auth', 'active'])->group(function () {
 
 Route::middleware(['auth', 'active', 'password.fresh'])->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
+    Route::post('/tampilan', UiModeController::class)->name('ui.mode');
 
     // ---- Pentester: daftar dan unggah (DESIGN 11.2)
     Route::middleware('role:pentester')->group(function () {

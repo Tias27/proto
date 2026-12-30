@@ -4,20 +4,45 @@
         $file = $revision->file;
         $isCurrent = $revision->id === $report->current_revision_id;
         $classOf = fn ($f) => $result?->classifications[$f->id] ?? null;
+        $v2 = \App\Support\Ui::v2();
+        $simple = \App\Support\Ui::simple();
         $extractionWarnings = array_values(array_filter((array) ($revision->extraction?->warnings ?? []), fn ($w) => ($w['code'] ?? '') !== 'FR-EXT-07'));
     @endphp
 
-    <a href="{{ route('reports.show', $report) }}" class="mb-3 inline-flex items-center gap-1.5 text-sm font-semibold text-ink-500 hover:text-brand-700">
-        <x-icon name="arrow-uturn" class="h-4 w-4" />{{ $report->project_name }}
+    <a href="{{ route('reports.show', $report) }}" class="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-ink-500 hover:text-brand-700">
+        <x-icon name="chevron" class="h-4 w-4 rotate-180" />{{ $report->project_name }}
     </a>
-    <x-page-header :title="'Hasil revisi '.$revision->revision_no" :subtitle="'Diunggah '.\App\Support\Display::datetime($revision->created_at).' oleh '.($revision->uploader?->name ?? '-')">
-        @if ($isCurrent)<x-status-badge :report="$report" />@endif
-        @if ($file && ! $file->purged_at)
-            <a href="{{ route('revisions.files.original', $revision) }}" class="btn-secondary"><x-icon name="download" class="h-4 w-4" />Unduh file asli</a>
-        @endif
-    </x-page-header>
+
+    {{-- Kepala hasil: identitas revisi, status, tindakan, dan ringkasan hasil --}}
+    <section class="card enter mb-6 p-5 sm:p-7">
+        <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+            <div class="min-w-0">
+                <h1 class="text-2xl sm:text-[1.75rem] font-bold leading-tight text-ink-950">Hasil revisi {{ $revision->revision_no }}</h1>
+                <p class="mt-1 text-sm text-ink-500">Diunggah @dt($revision->created_at) oleh {{ $revision->uploader?->name ?? '-' }}</p>
+                @if ($isCurrent)<x-status-badge :report="$report" class="mt-3" />@endif
+            </div>
+            <div class="flex flex-wrap gap-2">
+                @if ($file && ! $file->purged_at)
+                    <a href="{{ route('revisions.files.original', $revision) }}" class="btn-secondary"><x-icon name="download" class="h-4 w-4" />Unduh file asli</a>
+                @endif
+                @if ($isCurrent && ! $v2 && auth()->user()->can('uploadRevision', $report))
+                    <a href="{{ route('reports.revisions.create', $report) }}" class="btn-primary"><x-icon name="upload" class="h-4 w-4" />Unggah revisi</a>
+                @endif
+            </div>
+        </div>
+        <div class="mt-6">@include('reports.partials.summary-tiles', ['total' => $summary->total ?? ($revision->extraction?->finding_count ?? 0), 'major' => $summary->major ?? 0, 'minor' => $summary->minor ?? 0, 'pass' => $summary->pass ?? 0, 'flagged' => $summary->flagged ?? 0])</div>
+        @if ($v2)@include('reports.partials.legend')@endif
+    </section>
 
     <div class="space-y-5">
+        @if ($v2)
+            @if ($isCurrent)
+                @include('reports.partials.next-step', ['canRevise' => auth()->user()->can('uploadRevision', $report), 'issues' => $summary ? (int) $summary->major + (int) $summary->minor : null, 'onResults' => true])
+            @else
+                <x-warning-banner type="info" title="Ini revisi lama">Hasil di bawah adalah revisi {{ $revision->revision_no }}. <a href="{{ route('reports.revisions.show', [$report, $report->current_revision_id]) }}" class="link">Lihat revisi terbaru</a>.</x-warning-banner>
+            @endif
+        @endif
+
         @if ($revision->processing_stage === 'waiting_ai')
             {{-- ERR-05: antre ulang otomatis --}}
             <x-warning-banner type="info" title="Menunggu layanan AI">{{ $revision->failure_message }}</x-warning-banner>
@@ -27,23 +52,15 @@
         @endif
         @if ($revision->extraction?->unmatched_count || $extractionWarnings)
             {{-- FR-EXT-07, DOC-12: laporan tidak dianggap lengkap tanpa peringatan --}}
-            <x-warning-banner title="Perhatikan hasil pembacaan dokumen">
+            <x-warning-banner :title="$simple ? 'Catatan saat membaca dokumen' : 'Perhatikan hasil pembacaan dokumen'">
                 <ul class="list-disc pl-4 space-y-0.5">
                     @if ($revision->extraction?->unmatched_count)
                         <li>{{ $revision->extraction->unmatched_count }} dari {{ $revision->extraction->finding_count }} finding tidak cocok dengan template karena ada field wajib yang tidak terbaca.</li>
                     @endif
-                    @foreach ($extractionWarnings as $w)<li>{{ is_array($w) ? ($w['message'] ?? '') : $w }}</li>@endforeach
+                    @foreach ($extractionWarnings as $w)<li>{{ \App\Support\Ui::plain(is_array($w) ? ($w['message'] ?? '') : $w) }}</li>@endforeach
                 </ul>
             </x-warning-banner>
         @endif
-
-        <div class="grid gap-3 grid-cols-2 lg:grid-cols-5">
-            <x-stat-card label="Finding" :value="$summary->total ?? ($revision->extraction?->finding_count ?? 0)" icon="list" />
-            <x-stat-card label="MAJOR ISSUES" :value="(int) ($summary->major ?? 0)" icon="x-mark" tone="red" />
-            <x-stat-card label="MINOR ISSUES" :value="(int) ($summary->minor ?? 0)" icon="warning" tone="amber" />
-            <x-stat-card label="PASS" :value="(int) ($summary->pass ?? 0)" icon="check" tone="emerald" />
-            <x-stat-card label="Perlu review manusia" :value="(int) ($summary->flagged ?? 0)" icon="eye" tone="sky" class="col-span-2 lg:col-span-1" />
-        </div>
 
         @if ($revision->findings->isEmpty())
             <section class="card">
@@ -56,8 +73,8 @@
         @else
             <div class="grid gap-5 grid-cols-1 xl:grid-cols-[15rem_minmax(0,1fr)] items-start">
                 {{-- FindingList: outline yang tetap terlihat saat menggulir --}}
-                <nav class="card-tint min-w-0 p-3 xl:sticky xl:top-20" aria-label="Daftar finding">
-                    <p class="px-2 pb-2 pt-1 text-sm font-extrabold">Finding</p>
+                <nav class="card min-w-0 p-3 xl:sticky xl:top-20" aria-label="Daftar finding">
+                    <p class="px-2 pb-2 pt-1 text-sm font-extrabold">{{ $simple ? 'Daftar finding' : 'Finding' }}</p>
                     <ol class="space-y-0.5">
                         @foreach ($revision->findings as $f)
                             @php $c = $classOf($f); @endphp
@@ -67,8 +84,8 @@
                                         'bg-red-500' => $c?->class?->value === 'MAJOR', 'bg-amber-400' => $c?->class?->value === 'MINOR',
                                         'bg-emerald-500' => $c?->class?->value === 'PASS', 'bg-ink-300' => ! $c])></span>
                                     <span class="min-w-0 flex-1 truncate font-semibold text-ink-800">{{ $f->ordinal }}. {{ $f->title ?: '(tanpa judul)' }}</span>
-                                    @if ($c?->needs_human_review)<x-icon name="eye" class="h-4 w-4 shrink-0 text-sky-700" /><span class="sr-only">perlu review manusia</span>@endif
-                                    @if ($c)<span class="sr-only">{{ $c->class->label() }}</span>@endif
+                                    @if ($c?->needs_human_review)<x-icon name="eye" class="h-4 w-4 shrink-0 text-sky-700" /><span class="sr-only">{{ mb_strtolower(\App\Support\Ui::reviewLabel()) }}</span>@endif
+                                    @if ($c)<span class="sr-only">{{ \App\Support\Ui::classLabel($c->class) }}</span>@endif
                                 </a>
                             </li>
                         @endforeach
@@ -84,6 +101,16 @@
             </div>
         @endif
 
+        {{-- Di v2 rincian teknis (gambar bukti, file, proses validasi) dilipat dalam satu bagian. --}}
+        @if ($simple)
+            <details class="group card">
+                <summary class="flex cursor-pointer list-none items-center gap-3 p-5 sm:px-7">
+                    <span class="tile bg-canvas text-ink-500"><x-icon name="server" class="h-5 w-5" /></span>
+                    <span class="min-w-0 flex-1"><span class="block font-bold text-ink-900">Info teknis</span><span class="block text-sm text-ink-500">Gambar bukti, perlindungan data sensitif, file, dan proses pemeriksaan.</span></span>
+                    <x-icon name="chevron" class="h-5 w-5 text-ink-400 transition-transform group-open:rotate-90" />
+                </summary>
+                <div class="space-y-5 border-t border-ink-100 p-5 sm:p-7 [&_.card]:shadow-none [&_.card]:bg-canvas/60 [&_.card]:rounded-2xl">
+        @endif
         @if ($revision->images->isNotEmpty())
             <section class="card p-5">
                 <h2 class="text-base font-extrabold">Semua gambar bukti ({{ $revision->images->count() }})</h2>
@@ -165,5 +192,9 @@
                 </section>
             @endif
         </div>
+        @if ($simple)
+                </div>
+            </details>
+        @endif
     </div>
 </x-app-layout>

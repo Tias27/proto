@@ -6,6 +6,7 @@ use App\Enums\ReportStatus;
 use App\Models\AuditLog;
 use App\Models\KbDocument;
 use App\Models\Report;
+use App\Models\ReportRevision;
 use App\Models\Setting;
 use App\Models\User;
 use App\Models\ValidationRun;
@@ -36,13 +37,59 @@ class DashboardController extends Controller
     private function pentester(User $user): View
     {
         $counts = $this->countsByStatus(Report::ownedBy($user));
-        $recent = Report::ownedBy($user)->with('currentRevision.latestCompletedRun')->latest('updated_at')->limit(8)->get();
-        $summaries = RunSummary::forReports($recent);
+        $recent = Report::ownedBy($user)->with(['currentRevision.latestCompletedRun', 'currentRevision.file'])
+            ->latest('updated_at')->limit(10)->get();
         // Laporan yang butuh tindakan: RETURNED (siap direvisi) dan FAILED.
         $needsAction = Report::ownedBy($user)->whereIn('status', [ReportStatus::Returned->value, ReportStatus::Failed->value])
-            ->latest('updated_at')->get();
+            ->with('currentRevision.latestCompletedRun')->latest('updated_at')->get();
+        $summaries = RunSummary::forReports($recent->concat($needsAction));
 
-        return view('dashboard.pentester', compact('counts', 'recent', 'needsAction', 'summaries'));
+        // Hasil finding dari revisi terkini semua laporan milik pentester (PRD 15.2).
+        $findingTotals = ['total' => 0, 'major' => 0, 'minor' => 0, 'pass' => 0, 'flagged' => 0];
+        $runIds = ReportRevision::whereIn('id', Report::ownedBy($user)->whereNotNull('current_revision_id')->select('current_revision_id'))
+            ->with('latestCompletedRun')->get()->map(fn ($rev) => $rev->latestCompletedRun?->id);
+        foreach (RunSummary::forRuns($runIds) as $s) {
+            foreach ($findingTotals as $k => $_) {
+                $findingTotals[$k] += (int) $s->{$k};
+            }
+        }
+
+        return view('dashboard.pentester', compact('counts', 'recent', 'needsAction', 'summaries', 'findingTotals')
+            + ['uploads' => $this->uploadsLastWeek($user)]);
+    }
+
+    /**
+     * Unggahan 7 hari terakhir per hari (zona waktu tampilan): laporan baru (revisi 1) dan revisi lanjutan.
+     *
+     * @return array{days: list<array{label: string, date: string, new: int, revisions: int}>, new: int, revisions: int, approved: int}
+     */
+    private function uploadsLastWeek(User $user): array
+    {
+        $tz = config('app.display_timezone');
+        $start = now($tz)->startOfDay()->subDays(6);
+        $rows = ReportRevision::whereIn('report_id', Report::ownedBy($user)->select('id'))
+            ->where('created_at', '>=', $start->copy()->utc())->get(['revision_no', 'created_at']);
+
+        $days = [];
+        for ($i = 0; $i < 7; $i++) {
+            $d = $start->copy()->addDays($i);
+            $days[$d->toDateString()] = ['label' => $i === 6 ? 'Hari ini' : $d->locale('id')->translatedFormat('D'),
+                'date' => $d->locale('id')->translatedFormat('l, j F'), 'new' => 0, 'revisions' => 0];
+        }
+        foreach ($rows as $r) {
+            $key = $r->created_at->setTimezone($tz)->toDateString();
+            if (isset($days[$key])) {
+                $days[$key][$r->revision_no > 1 ? 'revisions' : 'new']++;
+            }
+        }
+
+        return [
+            'days' => array_values($days),
+            'new' => array_sum(array_column($days, 'new')),
+            'revisions' => array_sum(array_column($days, 'revisions')),
+            'approved' => Report::ownedBy($user)->where('status', ReportStatus::Approved->value)
+                ->where('status_changed_at', '>=', $start->copy()->utc())->count(),
+        ];
     }
 
     private function reviewer(User $user): View

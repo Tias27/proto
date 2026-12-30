@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\Auth\IpLoginController;
 use App\Http\Controllers\Auth\PasswordController;
 use Illuminate\Support\Facades\Route;
 
@@ -9,6 +10,8 @@ use Illuminate\Support\Facades\Route;
 Route::middleware('guest')->group(function () {
     Route::get('login', [AuthenticatedSessionController::class, 'create'])->name('login');
     Route::post('login', [AuthenticatedSessionController::class, 'store'])->name('login.store');
+    // Masuk otomatis dari IP terdaftar (fitur demo, mati secara default; config/ip_login.php).
+    Route::post('login/ip', IpLoginController::class)->middleware('throttle:10,1')->name('login.ip');
 });
 
 Route::middleware('auth')->group(function () {

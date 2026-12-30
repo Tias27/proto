@@ -32,6 +32,15 @@ class ValidationResultView
         'standards_format' => 'Format standar',
     ];
 
+    /** Padanan awam (UI v2). "Finding" dan "CVSS" tetap karena istilah standar. */
+    public const PLAIN_CATEGORY_LABELS = [
+        'severity_cvss' => 'Tingkat bahaya dan CVSS',
+        'references' => 'Standar yang dirujuk',
+        'cvss_deterministic' => 'Perhitungan ulang CVSS',
+        'required_fields' => 'Kelengkapan isi',
+        'standards_format' => 'Penulisan standar',
+    ];
+
     public const AI_CATEGORIES = ['name', 'description', 'severity_cvss', 'references', 'evidence'];
 
     /** @var Collection<int, FindingClassification> */
@@ -74,7 +83,14 @@ class ValidationResultView
         $text = preg_replace('~^\s*(berdasarkan isi finding,?\s*)?referensi( kb)? tidak ditemukan[^.]*\.\s*~iu', '', $text) ?? $text;
         $text = preg_replace('~\s*\((?:FR|AIV|BR|SEC|DOC|ERR|NFR|RAG)-[A-Z0-9-]+(?:[,;] ?(?:FR|AIV|BR|SEC|DOC|ERR|NFR|RAG)-[A-Z0-9-]+)*\)~u', '', $text) ?? $text;
 
+        $text = Ui::plain($text);
+
         return mb_strtoupper(mb_substr($text, 0, 1)).mb_substr($text, 1);
+    }
+
+    public static function categoryLabel(string $category): string
+    {
+        return (Ui::simple() ? (self::PLAIN_CATEGORY_LABELS[$category] ?? null) : null) ?? self::CATEGORY_LABELS[$category] ?? $category;
     }
 
     /** Pemeriksaan yang dianggap bermasalah (tidak sesuai, belum dapat dinilai, atau perlu review). */
@@ -116,6 +132,10 @@ class ValidationResultView
 
     public static function statusLabel(string $status): string
     {
+        if ($status === 'tidak_dapat_ditentukan' && Ui::simple()) {
+            return 'Belum bisa dinilai';
+        }
+
         return CheckStatus::tryFrom($status)?->label() ?? EvidenceStatus::tryFrom($status)?->label() ?? $status;
     }
 

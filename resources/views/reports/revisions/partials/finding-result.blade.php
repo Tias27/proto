@@ -1,6 +1,8 @@
 {{-- Hasil validasi satu finding (DESIGN 19.4, FR-PTR-02, FR-PTR-03, FR-VAL-02, FR-VAL-06): masalah lebih dulu, yang sesuai dilipat. --}}
 @php
     use App\Support\ValidationResultView as V;
+    use App\Support\Ui;
+    $simple = Ui::simple(); // bahasa awam untuk audiens non-teknis
     $cls = $result?->classifications[$f->id] ?? null;
     [$issues, $ok] = $result ? $result->split($f->id) : [[], []];
     $kbRefs = collect((array) $cls?->kb_context)->keyBy('ref');
@@ -11,13 +13,17 @@
 <article id="finding-{{ $f->id }}" class="card p-5 sm:p-6 scroll-mt-20">
     <header class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div class="flex min-w-0 gap-3.5">
-            <span class="grid h-9 w-9 shrink-0 place-items-center rounded-full text-sm font-extrabold {{ $dot }}">{{ $f->ordinal }}</span>
+            <span class="grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-bold {{ $dot }}">{{ $f->ordinal }}</span>
             <div class="min-w-0">
-                <h3 class="text-lg font-extrabold leading-snug break-words">{{ $f->title ?: '(tanpa judul)' }}</h3>
+                <h3 class="text-[17px] font-semibold leading-snug text-ink-950 break-words">{{ $f->title ?: '(tanpa judul)' }}</h3>
                 <p class="mt-0.5 text-sm text-ink-500">
-                    CVSS {{ $f->cvss_score ?? '-' }}@if ($f->severity), {{ $f->severity }}@endif.
+                    @if ($simple)
+                        CVSS {{ $f->cvss_score ?? '-' }}@if ($f->severity), tingkat bahaya {{ mb_strtolower(Ui::severity($f->severity)) }}@endif.
+                    @else
+                        CVSS {{ $f->cvss_score ?? '-' }}@if ($f->severity), {{ $f->severity }}@endif.
+                    @endif
                     {{ $imgs->count() ? $imgs->count().' gambar bukti.' : 'Tanpa gambar bukti.' }}
-                    @unless ($f->template_match)<span class="text-amber-800">Tidak cocok dengan template.</span>@endunless
+                    @unless ($f->template_match)<span class="text-amber-800">{{ $simple ? 'Format belum sesuai template.' : 'Tidak cocok dengan template.' }}</span>@endunless
                 </p>
             </div>
         </div>
@@ -28,11 +34,11 @@
     </header>
 
     @foreach ((array) $f->warnings as $w)
-        <p class="mt-3 text-sm text-amber-800">{{ $w['message'] ?? $w }}</p>
+        <p class="mt-3 text-sm text-amber-800">{{ Ui::plain($w['message'] ?? $w) }}</p>
     @endforeach
 
     @if (! $cls)
-        <p class="mt-4 text-sm text-ink-500">Hasil validasi untuk finding ini belum tersedia.</p>
+        <p class="mt-4 text-sm text-ink-500">Hasil pemeriksaan untuk finding ini belum tersedia.</p>
     @else
         @if ($issues)
             <ul class="mt-5 space-y-4">
@@ -40,18 +46,18 @@
                     @php $level = $result->level($c); $reason = $result->reason($c->reason); @endphp
                     <li class="mark {{ $marks[$level] }}">
                         <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-                            <h4 class="font-bold">{{ V::CATEGORY_LABELS[$c->category] }}</h4>
+                            <h4 class="font-semibold text-ink-950">{{ V::categoryLabel($c->category) }}</h4>
                             <span class="badge {{ V::statusClasses($c->status) }}">{{ V::statusLabel($c->status) }}</span>
-                            @if ($c->needs_human_review)<span class="badge bg-sky-50 text-sky-800"><x-icon name="eye" class="h-3.5 w-3.5" />Perlu ditinjau</span>@endif
+                            @if ($c->needs_human_review)<span class="badge bg-sky-50 text-sky-800"><x-icon name="eye" class="h-3.5 w-3.5" />{{ $simple ? 'Perlu dicek reviewer' : 'Perlu ditinjau' }}</span>@endif
                         </div>
                         <p class="mt-1 text-[15px] leading-relaxed text-ink-800 break-words">{{ $reason }}</p>
 
                         @if ($c->category === 'cvss_deterministic' && isset($c->details['computed_score']))
                             {{-- AIV-07: skor hitung ulang berdampingan dengan skor laporan; skor laporan tidak diubah (BR-06) --}}
                             <p class="mt-2 inline-flex items-center gap-3 rounded-2xl bg-ink-50 px-4 py-2 text-sm">
-                                <span>Tertulis <strong class="text-lg font-extrabold tabular-nums">{{ $c->details['reported_score'] ?? '-' }}</strong></span>
+                                <span>{{ $simple ? 'Di laporan' : 'Tertulis' }} <strong class="text-lg font-extrabold tabular-nums">{{ $c->details['reported_score'] ?? '-' }}</strong></span>
                                 <x-icon name="compare" class="h-4 w-4 text-ink-400" />
-                                <span>Dari vector <strong class="text-lg font-extrabold tabular-nums">{{ $c->details['computed_score'] }}</strong></span>
+                                <span>{{ $simple ? 'Hitung ulang' : 'Dari vector' }} <strong class="text-lg font-extrabold tabular-nums">{{ $c->details['computed_score'] }}</strong></span>
                             </p>
                         @endif
 
@@ -66,45 +72,49 @@
                             </blockquote>
                         @endif
 
+                        @if (! $simple || $c->kb_refs)
                         <p class="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-ink-500">
+                            @if ($simple)<span>Rujukan:</span>@else
                             <span>{{ $c->source === 'ai' ? 'Dinilai AI' : 'Diperiksa sistem' }}</span>
-                            @if (isset($c->details['ai']))<span>, penilaian AI ({{ mb_strtolower(V::statusLabel($c->details['ai']['status'])) }}) tidak dipakai</span>@endif
+                            @if (isset($c->details['ai']))<span class="rounded-full bg-ink-50 px-2 py-0.5">penilaian AI ({{ mb_strtolower(V::statusLabel($c->details['ai']['status'])) }}) tidak dipakai</span>@endif
+                            @endif
                             @foreach ((array) $c->kb_refs as $ref)
-                                <a href="#kb-{{ $f->id }}-{{ $ref }}" class="badge bg-brand-50 text-brand-800 hover:bg-brand-100" data-open-details="kb-{{ $f->id }}-{{ $ref }}">{{ $ref }}</a>
+                                <a href="#kb-{{ $f->id }}-{{ $ref }}" class="badge bg-brand-50 text-brand-800 hover:bg-brand-100" title="Rujukan dari pustaka standar" data-open-details="kb-{{ $f->id }}-{{ $ref }}">{{ $ref }}</a>
                             @endforeach
-                            @if ($c->source === 'ai' && ! $c->kb_refs)<span class="text-ink-400">, tanpa referensi KB</span>@endif
+                            @if ($c->source === 'ai' && ! $c->kb_refs)<span class="rounded-full bg-ink-50 px-2 py-0.5 text-ink-400">tanpa referensi KB</span>@endif
                         </p>
+                        @endif
                     </li>
                 @endforeach
             </ul>
         @else
             <p class="mt-5 flex items-center gap-2 rounded-2xl bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">
-                <x-icon name="check" class="h-5 w-5" />Semua pemeriksaan sesuai.
+                <x-icon name="check" class="h-5 w-5" />{{ $simple ? 'Semua bagian sudah sesuai.' : 'Semua pemeriksaan sesuai.' }}
             </p>
         @endif
 
-        @if ($cls->needs_human_review && $cls->review_reasons)
+        @if ($cls->needs_human_review && $cls->review_reasons && ! $simple)
             <div class="mt-5 rounded-2xl bg-sky-50 px-4 py-3 text-sm text-sky-950">
-                <p class="font-bold">Alasan perlu ditinjau manusia</p>
+                <p class="font-bold">{{ $simple ? 'Kenapa perlu dicek reviewer' : 'Alasan perlu ditinjau manusia' }}</p>
                 <ul class="mt-1 list-disc pl-5 space-y-0.5">
-                    @foreach ($cls->review_reasons as $reason)<li>{{ $reason }}</li>@endforeach
+                    @foreach ($cls->review_reasons as $reason)<li>{{ Ui::plain($reason) }}</li>@endforeach
                 </ul>
             </div>
         @endif
 
         @if ($cls->fix_notes)
-            <div class="mt-5 rounded-2xl bg-mist px-4 py-3.5">
-                <p class="font-bold text-ink-900">Yang perlu diperbaiki</p>
+            <div class="mt-5 rounded-xl bg-canvas px-4 py-3.5">
+                <p class="font-semibold text-ink-950">Yang perlu diperbaiki</p>
                 <ul class="mt-2 space-y-1.5 text-sm text-ink-800">
                     @foreach ($cls->fix_notes as $note)
-                        <li class="flex gap-2"><x-icon name="check" class="mt-0.5 h-4 w-4 shrink-0 text-brand-600" /><span>{{ $note }}</span></li>
+                        <li class="flex gap-2"><x-icon name="check" class="mt-0.5 h-4 w-4 shrink-0 text-brand-600" /><span>{{ Ui::plain($note) }}</span></li>
                     @endforeach
                 </ul>
             </div>
         @endif
     @endif
 
-    @if ($imgs->isNotEmpty())
+    @if ($imgs->isNotEmpty() && ! ($simple && $cls?->class?->value === 'PASS'))
         <div class="mt-5 flex flex-wrap gap-2">
             @foreach ($imgs as $img)
                 <button type="button" class="group relative h-24 w-40 overflow-hidden rounded-xl bg-white ring-1 ring-ink-200 hover:ring-brand-400"
@@ -116,23 +126,35 @@
         </div>
     @endif
 
-    {{-- Rincian yang tidak mendesak: dilipat --}}
-    <div class="mt-5 flex flex-col gap-2 border-t border-ink-100 pt-4 text-sm">
+    {{-- Rincian yang tidak mendesak: dilipat. Di v2 semuanya digabung di bawah satu "Detail lainnya". --}}
+    @if ($simple)
+    <details class="group/more mt-5 border-t border-ink-100 pt-4 text-sm">
+        <summary class="flex cursor-pointer list-none items-center gap-1.5 font-semibold text-ink-600 hover:text-ink-900">Detail lainnya<x-icon name="chevron" class="h-4 w-4 text-ink-400 transition-transform group-open/more:rotate-90" /></summary>
+    @endif
+    <div @class(['flex flex-col gap-2 text-sm', 'mt-5 border-t border-ink-100 pt-4' => ! $simple, 'mt-3 rounded-2xl bg-canvas/60 p-4' => $simple])>
         @if ($ok)
             <details class="group/d">
-                <summary class="cursor-pointer font-semibold text-emerald-800">{{ count($ok) }} pemeriksaan sesuai</summary>
+                <summary class="cursor-pointer font-semibold text-emerald-800">{{ count($ok) }} {{ $simple ? 'bagian sudah sesuai' : 'pemeriksaan sesuai' }}</summary>
                 <ul class="mt-2 space-y-2 pl-1">
                     @foreach ($ok as $c)
-                        <li><span class="font-bold">{{ V::CATEGORY_LABELS[$c->category] }}.</span> <span class="text-ink-700">{{ $result->reason($c->reason) }}</span></li>
+                        <li><span class="font-bold">{{ V::categoryLabel($c->category) }}.</span> <span class="text-ink-700">{{ $result->reason($c->reason) }}</span></li>
                     @endforeach
+                </ul>
+            </details>
+        @endif
+        @if ($cls && $simple && $cls->needs_human_review && $cls->review_reasons)
+            <details>
+                <summary class="cursor-pointer font-semibold text-sky-800">Kenapa perlu dicek reviewer?</summary>
+                <ul class="mt-2 list-disc pl-5 space-y-0.5 text-ink-700">
+                    @foreach ($cls->review_reasons as $reason)<li>{{ Ui::plain($reason) }}</li>@endforeach
                 </ul>
             </details>
         @endif
         @if ($cls)
             <details>
-                <summary class="cursor-pointer font-semibold text-ink-700">Referensi KB yang dipakai ({{ $kbRefs->count() }})</summary>
+                <summary class="cursor-pointer font-semibold text-ink-700">{{ $simple ? 'Rujukan standar yang dipakai' : 'Referensi KB yang dipakai' }} ({{ $kbRefs->count() }})</summary>
                 @if ($kbRefs->isEmpty())
-                    <p class="mt-2 text-amber-800">Tidak ada referensi relevan di knowledge base.</p>
+                    <p class="mt-2 text-amber-800">{{ $simple ? 'Tidak ada rujukan standar yang cocok.' : 'Tidak ada referensi relevan di knowledge base.' }}</p>
                 @else
                     <div class="mt-2 space-y-1.5">
                         @foreach ($kbRefs as $ref => $k)
@@ -159,7 +181,7 @@
             @endif
         @endif
         <details>
-            <summary class="cursor-pointer font-semibold text-ink-700">Teks finding dari laporan</summary>
+            <summary class="cursor-pointer font-semibold text-ink-700">{{ $simple ? 'Isi asli finding di laporan' : 'Teks finding dari laporan' }}</summary>
             <dl class="mt-2 grid gap-3 sm:grid-cols-2">
                 @foreach (['description' => 'Deskripsi', 'cvss_score_raw' => 'CVSS Score', 'cvss_vector' => 'Vector CVSS', 'affected_resources' => 'Sumber Daya Terpengaruh', 'standards' => 'Standar', 'recommendation' => 'Rekomendasi', 'evidence_text' => 'Bukti Temuan', 'risk' => 'Risiko'] as $key => $label)
                     <div @class(['sm:col-span-2' => in_array($key, ['description', 'evidence_text'], true)])>
@@ -170,4 +192,7 @@
             </dl>
         </details>
     </div>
+    @if ($simple)
+    </details>
+    @endif
 </article>
