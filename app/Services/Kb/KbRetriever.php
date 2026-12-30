@@ -134,7 +134,7 @@ class KbRetriever
      */
     private function vector(string $query, array $versionIds, string $model, array $candidateIds): array
     {
-        $q = $this->embeddings->embed([$query])[0] ?? throw new AiException('ERR-05', 'Embedding query kosong.');
+        $q = $this->embeddings->embed([$query], EmbeddingProvider::QUERY)[0] ?? throw new AiException('ERR-05', 'Embedding query kosong.');
         $base = KbChunkEmbedding::query()->join('kb_chunks', 'kb_chunks.id', '=', 'kb_chunk_embeddings.kb_chunk_id')
             ->whereIn('kb_chunks.kb_version_id', $versionIds)
             ->where('kb_chunk_embeddings.model', $model)->where('kb_chunk_embeddings.dimension', count($q));

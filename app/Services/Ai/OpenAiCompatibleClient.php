@@ -2,28 +2,25 @@
 
 namespace App\Services\Ai;
 
-use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
-use Illuminate\Http\Client\Response;
-use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Str;
 
 /**
- * DESIGN 7.2: `POST {AI_BASE_URL}/chat/completions` dan `/embeddings` dengan pola OpenAI.
- * - SEC-08/SEC-16: HTTPS wajib. HTTP hanya bila AI_ALLOW_INSECURE_HTTP=true di luar production (uji dengan data dummy).
- * - ERR-05: koneksi gagal, timeout, 5xx, dan 429 diulang dengan jeda bertingkat sampai batas, lalu AiException.
- * - DESIGN 7.7: log hanya ID, operasi, model, ukuran, hash, durasi, status. API key, prompt, dan respons tidak dicatat.
+ * DESIGN 7.2: `POST {base_url}/chat/completions` dan `/embeddings` dengan pola OpenAI.
+ * Gerbang HTTPS, retry, dan logging ada di HttpAiClient.
  */
-class OpenAiCompatibleClient implements AiChatClient, EmbeddingProvider
+class OpenAiCompatibleClient extends HttpAiClient implements AiChatClient, EmbeddingProvider
 {
     private ?int $dimension = null;
 
-    public function __construct(private readonly array $config) {}
-
+    /** Klien chat (AI_BASE_URL, AI_API_KEY). */
     public static function fromConfig(): self
     {
         return new self((array) config('ai'));
+    }
+
+    protected function envPrefix(): string
+    {
+        return ($this->config['base_url'] ?? null) === config('ai.base_url') && ($this->config['model'] ?? null) === config('ai.model') ? 'AI' : 'AI_EMBEDDING';
     }
 
     public function modelName(): string
@@ -42,7 +39,7 @@ class OpenAiCompatibleClient implements AiChatClient, EmbeddingProvider
             $payload['response_format'] = ['type' => 'json_object'];
         }
 
-        [$json, $ms, $attempts] = $this->post('chat/completions', $payload, $options);
+        [$json, $ms, $attempts] = $this->post('chat/completions', $payload, $options, $this->modelName());
         $choice = $json['choices'][0] ?? null;
         $content = $choice['message']['content'] ?? null;
         if (is_array($content)) {
@@ -64,12 +61,14 @@ class OpenAiCompatibleClient implements AiChatClient, EmbeddingProvider
         );
     }
 
-    public function embed(array $texts): array
+    /** Pola OpenAI tidak membedakan dokumen dan query; judul (bila ada) ditaruh di baris pertama teks. */
+    public function embed(array $texts, string $purpose = self::DOCUMENT, array $titles = []): array
     {
         if ($texts === []) {
             return [];
         }
-        [$json] = $this->post('embeddings', ['model' => $this->embeddingModel(), 'input' => array_values($texts)]);
+        $input = array_map(fn ($t, $i) => trim((($titles[$i] ?? null) ? $titles[$i]."\n" : '').$t), array_values($texts), array_keys(array_values($texts)));
+        [$json] = $this->post('embeddings', ['model' => $this->embeddingModel(), 'input' => $input], [], $this->embeddingModel());
         $rows = $json['data'] ?? null;
         if (! is_array($rows) || count($rows) !== count($texts)) {
             throw new AiException('AI-REJECTED', 'Respons embedding tidak sesuai jumlah input.');
@@ -96,17 +95,9 @@ class OpenAiCompatibleClient implements AiChatClient, EmbeddingProvider
     /** GET /models: daftar model yang dilayani endpoint (untuk ai:probe). @return list<string> */
     public function listModels(): array
     {
-        $this->guard();
-        try {
-            $response = $this->http(15)->get($this->url('models'));
-        } catch (ConnectionException $e) {
-            throw new AiException('ERR-05', 'Endpoint AI tidak dapat dijangkau.');
-        }
-        if (! $response->successful()) {
-            throw $this->failure($response);
-        }
+        $data = $this->getJson('models')['data'] ?? [];
 
-        return array_values(array_filter(array_map(fn ($m) => is_array($m) ? ($m['id'] ?? null) : null, (array) $response->json('data'))));
+        return array_values(array_filter(array_map(fn ($m) => is_array($m) ? ($m['id'] ?? null) : null, (array) $data)));
     }
 
     private function embeddingModel(): string
@@ -119,111 +110,8 @@ class OpenAiCompatibleClient implements AiChatClient, EmbeddingProvider
         return (string) $model;
     }
 
-    /** @return array{0: array<string, mixed>, 1: int, 2: int} */
-    private function post(string $path, array $payload, array $options = []): array
+    protected function authenticate(PendingRequest $request): PendingRequest
     {
-        $this->guard();
-        $body = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
-        $id = (string) Str::uuid();
-        $maxRetries = (int) ($options['retries'] ?? $this->config['max_http_retries'] ?? 3);
-        $timeout = (int) ($options['timeout'] ?? $this->config['timeout'] ?? 60);
-        $start = hrtime(true);
-        $attempt = 0;
-
-        while (true) {
-            $attempt++;
-            $status = null;
-            $error = null;
-            try {
-                $response = $this->http($timeout)->withBody($body, 'application/json')->post($this->url($path));
-                $status = $response->status();
-                if ($response->successful()) {
-                    $json = $response->json();
-                    if (! is_array($json)) {
-                        throw new AiException('AI-REJECTED', 'Respons AI bukan JSON.', $status);
-                    }
-                    $this->log($id, $path, $body, $start, $status, $attempt);
-
-                    return [$json, $this->elapsed($start), $attempt];
-                }
-                $error = $this->failure($response);
-            } catch (ConnectionException $e) {
-                $error = new AiException('ERR-05', 'Endpoint AI tidak dapat dijangkau atau melewati batas waktu.');
-            }
-
-            $retryable = $error->errorCode === 'ERR-05';
-            if (! $retryable || $attempt > $maxRetries) {
-                $this->log($id, $path, $body, $start, $status, $attempt, $error->errorCode);
-                throw $error;
-            }
-            $delay = (int) ($this->config['retry_base_delay_ms'] ?? 2000) * (2 ** ($attempt - 1));
-            if ($error->retryAfter) {
-                $delay = max($delay, min($error->retryAfter, 60) * 1000);
-            }
-            usleep($delay * 1000);
-        }
-    }
-
-    private function failure(Response $response): AiException
-    {
-        $status = $response->status();
-        // Pesan penyedia dipotong dan disaring dari API key; isi permintaan tidak pernah disertakan.
-        $detail = $response->json('error.message') ?? $response->json('error.code') ?? $response->json('message') ?? '';
-        $detail = is_string($detail) ? $this->redact(mb_substr($detail, 0, 200)) : '';
-        $retryAfter = is_numeric($response->header('Retry-After')) ? (int) $response->header('Retry-After') : null;
-        $code = ($status === 429 || $status >= 500) ? 'ERR-05' : 'AI-REJECTED';
-
-        return new AiException($code, "HTTP {$status}".($detail !== '' ? ": {$detail}" : ''), $status, $retryAfter);
-    }
-
-    /** SEC-08, SEC-16, PRD 21.3: tolak endpoint tanpa HTTPS kecuali diizinkan eksplisit di luar production. */
-    private function guard(): void
-    {
-        $base = (string) ($this->config['base_url'] ?? '');
-        if ($base === '' || empty($this->config['api_key'])) {
-            throw new AiException('AI-CONFIG', 'AI_BASE_URL atau AI_API_KEY belum diisi.');
-        }
-        $scheme = strtolower((string) parse_url($base, PHP_URL_SCHEME));
-        if ($scheme === 'https') {
-            return;
-        }
-        if ($scheme === 'http' && ! empty($this->config['allow_insecure_http']) && ! app()->isProduction()) {
-            return;
-        }
-        throw new AiException('AI-CONFIG', 'Endpoint AI tanpa HTTPS ditolak (SEC-08). HTTP hanya untuk uji dengan data dummy dan AI_ALLOW_INSECURE_HTTP=true di luar production.');
-    }
-
-    private function http(int $timeout): PendingRequest
-    {
-        return Http::withToken((string) $this->config['api_key'])
-            ->acceptJson()
-            ->connectTimeout(min(10, $timeout))
-            ->timeout($timeout);
-    }
-
-    private function url(string $path): string
-    {
-        return rtrim((string) $this->config['base_url'], '/').'/'.$path;
-    }
-
-    private function redact(string $text): string
-    {
-        $key = (string) ($this->config['api_key'] ?? '');
-
-        return $key !== '' ? str_replace($key, '***', $text) : $text;
-    }
-
-    private function elapsed(int $start): int
-    {
-        return (int) ((hrtime(true) - $start) / 1_000_000);
-    }
-
-    private function log(string $id, string $path, string $body, int $start, ?int $status, int $attempts, ?string $error = null): void
-    {
-        Log::info('ai.request', array_filter([
-            'id' => $id, 'op' => $path, 'model' => $path === 'embeddings' ? ($this->config['embedding_model'] ?? null) : $this->modelName(),
-            'bytes' => strlen($body), 'sha256' => hash('sha256', $body), 'ms' => $this->elapsed($start),
-            'status' => $status, 'attempts' => $attempts, 'error' => $error,
-        ], fn ($v) => $v !== null));
+        return $request->withToken((string) $this->config['api_key']);
     }
 }

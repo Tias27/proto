@@ -23,7 +23,7 @@ use Throwable;
  * - Embedding gagal sebagian: chunk ditandai gagal dan status versi "partial" (FR-KB-02). Versi tetap diaktifkan;
  *   chunk tanpa embedding tetap dapat ditemukan lewat FULLTEXT.
  * - Embedding tidak tersedia (model belum dikonfigurasi): status "unavailable", retrieval memakai FULLTEXT.
- * - Endpoint AI bukan HTTPS: hanya dokumen DUMMY yang dikirim ke embedding (SEC-16, PRD 21.3).
+ * - Endpoint embedding bukan HTTPS: hanya dokumen DUMMY yang dikirim ke embedding (SEC-16, PRD 21.3).
  * - Ekstraksi gagal: versi "failed", versi aktif sebelumnya tetap dipakai.
  */
 class KbIngestor
@@ -100,7 +100,7 @@ class KbIngestor
     private function embed(KbVersion $version): void
     {
         $model = $this->capabilities->embeddingModel();
-        if ($model === null || (! $this->capabilities->https() && ! $version->document->is_dummy)) {
+        if ($model === null || (! $this->capabilities->embeddingHttps() && ! $version->document->is_dummy)) {
             KbChunk::where('kb_version_id', $version->id)->update(['embedding_status' => 'skipped']);
             $version->forceFill(['embedding_status' => 'unavailable', 'embedding_model' => null])->save();
 
@@ -110,9 +110,13 @@ class KbIngestor
         $done = 0;
         $failed = 0;
         KbChunk::where('kb_version_id', $version->id)->orderBy('ordinal')
-            ->chunkById(max(1, (int) config('ai.rag.embedding_batch')), function ($batch) use (&$done, &$failed) {
+            ->chunkById(max(1, (int) config('ai.rag.embedding_batch')), function ($batch) use ($version, &$done, &$failed) {
                 try {
-                    $vectors = $this->embeddings->embed($batch->map(fn (KbChunk $c) => self::embeddingText($c))->all());
+                    $vectors = $this->embeddings->embed(
+                        $batch->map(fn (KbChunk $c) => $c->body)->values()->all(),
+                        EmbeddingProvider::DOCUMENT,
+                        $batch->map(fn (KbChunk $c) => self::embeddingTitle($version, $c))->values()->all(),
+                    );
                     if (count($vectors) !== $batch->count()) {
                         throw new AiException('ERR-05', 'Jumlah vektor tidak sesuai jumlah teks.');
                     }
@@ -184,8 +188,9 @@ class KbIngestor
         });
     }
 
-    public static function embeddingText(KbChunk $chunk): string
+    /** Judul chunk untuk embedding: judul dokumen dan jalur heading. */
+    public static function embeddingTitle(KbVersion $version, KbChunk $chunk): string
     {
-        return trim(($chunk->heading_path ? $chunk->heading_path."\n" : '').$chunk->body);
+        return trim($version->document->title.($chunk->heading_path ? ' > '.$chunk->heading_path : ''));
     }
 }

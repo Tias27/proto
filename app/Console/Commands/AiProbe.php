@@ -4,6 +4,8 @@ namespace App\Console\Commands;
 
 use App\Models\Setting;
 use App\Services\Ai\AiException;
+use App\Services\Ai\EmbeddingEndpoint;
+use App\Services\Ai\EmbeddingProvider;
 use App\Services\Ai\OpenAiCompatibleClient;
 use App\Services\Audit\AuditLogger;
 use Illuminate\Console\Command;
@@ -102,29 +104,7 @@ class AiProbe extends Command
             return ['ok' => $read, 'detail' => $read ? 'Dapat membaca teks pada gambar' : 'Tidak dapat membaca kode pada gambar', 'supported' => $read];
         });
 
-        $this->step('embedding', 'Embedding (/embeddings)', function () use ($models) {
-            $candidates = array_values(array_unique(array_filter([
-                $this->option('embedding-model'), config('ai.embedding_model'),
-                ...array_filter((array) ($models['models'] ?? []), fn ($m) => (bool) preg_match(self::EMBEDDING_NAME, $m)),
-            ])));
-            if (! $candidates) {
-                return ['ok' => false, 'detail' => 'Tidak ada model embedding yang dikonfigurasi atau terdaftar di /models', 'model' => null];
-            }
-            $errors = [];
-            foreach (array_slice($candidates, 0, 4) as $model) {
-                try {
-                    $client = new OpenAiCompatibleClient(['embedding_model' => $model, 'max_http_retries' => 1] + (array) config('ai'));
-                    $vectors = $client->embed(['uji embedding satu', 'uji embedding dua']);
-
-                    return ['ok' => true, 'detail' => "{$model}, dimensi ".count($vectors[0]), 'model' => $model, 'dimension' => count($vectors[0]),
-                        'tried' => array_keys($errors)];
-                } catch (AiException $e) {
-                    $errors[$model] = $e->getMessage();
-                }
-            }
-
-            return ['ok' => false, 'detail' => 'Semua kandidat gagal: '.implode('; ', array_map(fn ($m, $e) => "{$m} ({$e})", array_keys($errors), $errors)), 'model' => null];
-        });
+        $this->step('embedding', 'Embedding ('.EmbeddingEndpoint::resolve()['provider'].')', fn () => $this->probeEmbedding($models));
 
         $this->results['usage'] = ['label' => 'Penghitungan token (usage)', 'ok' => (bool) ($chat['usage'] ?? false),
             'detail' => ($chat['usage'] ?? false) ? 'Respons memuat usage' : 'Respons tidak memuat usage'];
@@ -155,6 +135,8 @@ class AiProbe extends Command
                 'vision' => (bool) ($this->results['vision']['supported'] ?? false),
                 'embedding_model' => $this->results['embedding']['model'] ?? null,
                 'embedding_dimension' => $this->results['embedding']['dimension'] ?? null,
+                'embedding_provider' => ($this->results['embedding']['model'] ?? null) ? EmbeddingEndpoint::resolve()['provider'] : null,
+                'embedding_host' => parse_url(EmbeddingEndpoint::resolve()['base_url'], PHP_URL_HOST) ?: null,
                 'usage' => (bool) ($chat['usage'] ?? false),
                 'max_context_tokens' => $this->results['context']['max_tokens'] ?? null,
             ],
@@ -168,12 +150,67 @@ class AiProbe extends Command
         $this->info('Rekomendasi .env berdasarkan hasil uji:');
         $c = $summary['capabilities'];
         $this->line('  AI_VISION_ENABLED='.($c['vision'] ? 'true' : 'false'));
+        $this->line('  AI_EMBEDDING_PROVIDER='.EmbeddingEndpoint::resolve()['provider']);
         $this->line('  AI_EMBEDDING_MODEL='.($c['embedding_model'] ?? '').($c['embedding_model'] ? '' : '   (kosong: retrieval memakai FULLTEXT saja)'));
         $this->line('  AI_EMBEDDING_DIMENSION='.($c['embedding_dimension'] ?? ''));
         $this->line('  AI_MAX_CONTEXT_TOKENS='.($c['max_context_tokens'] ?? ''));
         $this->line('Hasil disimpan dan tampil di Admin > Status Sistem.');
 
         return $c['chat'] ? self::SUCCESS : self::FAILURE;
+    }
+
+    /**
+     * Embedding diuji pada endpoint embedding yang dikonfigurasi (bisa berbeda dari endpoint chat).
+     * Dua teks berbeda harus menghasilkan dua vektor berbeda: memastikan input tidak digabung menjadi satu vektor.
+     *
+     * @return array<string, mixed>
+     */
+    private function probeEmbedding(array $models): array
+    {
+        $endpoint = EmbeddingEndpoint::resolve();
+        $make = fn (string $model) => EmbeddingEndpoint::make(['embedding_model' => $model, 'model' => $model, 'max_http_retries' => 1]);
+        if ($endpoint['base_url'] === '' || ! $endpoint['api_key']) {
+            return ['ok' => false, 'detail' => 'AI_EMBEDDING_BASE_URL atau AI_EMBEDDING_API_KEY belum diisi', 'model' => null];
+        }
+
+        // Kandidat dari daftar model endpoint embedding (endpoint chat bila sama).
+        $listed = (array) ($models['models'] ?? []);
+        if (! $endpoint['shares_chat']) {
+            try {
+                $client = $make((string) (config('ai.embedding_model') ?: 'x'));
+                $listed = method_exists($client, 'listModels') ? $client->listModels() : [];
+            } catch (AiException) {
+                $listed = [];
+            }
+        }
+        $candidates = array_values(array_unique(array_filter([
+            $this->option('embedding-model'), config('ai.embedding_model'),
+            ...array_filter($listed, fn ($m) => (bool) preg_match(self::EMBEDDING_NAME, $m)),
+        ])));
+        if (! $candidates) {
+            return ['ok' => false, 'detail' => 'Tidak ada model embedding yang dikonfigurasi atau terdaftar', 'model' => null];
+        }
+
+        $errors = [];
+        foreach (array_slice($candidates, 0, 4) as $model) {
+            try {
+                $vectors = $make($model)->embed(['uji embedding satu tentang kucing', 'uji embedding dua tentang laporan keamanan'], EmbeddingProvider::DOCUMENT);
+                if (count($vectors) !== 2 || $vectors[0] === $vectors[1]) {
+                    throw new AiException('AI-REJECTED', 'Dua teks tidak menghasilkan dua vektor berbeda');
+                }
+                $query = $make($model)->embed(['uji pencarian'], EmbeddingProvider::QUERY);
+                if (count($query[0]) !== count($vectors[0])) {
+                    throw new AiException('AI-REJECTED', 'Dimensi vektor query berbeda dari dokumen');
+                }
+
+                return ['ok' => true, 'detail' => "{$model}, dimensi ".count($vectors[0]), 'model' => $model, 'dimension' => count($vectors[0]),
+                    'tried' => array_keys($errors)];
+            } catch (AiException $e) {
+                $errors[$model] = $e->getMessage();
+            }
+        }
+
+        return ['ok' => false, 'detail' => 'Semua kandidat gagal: '.implode('; ', array_map(fn ($m, $e) => "{$m} ({$e})", array_keys($errors), $errors)), 'model' => null];
     }
 
     /** @return array<string, mixed> */

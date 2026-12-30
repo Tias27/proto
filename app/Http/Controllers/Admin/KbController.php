@@ -36,7 +36,7 @@ class KbController extends Controller
             'activeSet' => $retriever->activeVersionSet(),
             'processing' => KbVersion::where('status', 'processing')->exists(),
             'embeddingModel' => $caps->embeddingModel(),
-            'https' => $caps->https(),
+            'https' => $caps->embeddingHttps(),
             'categories' => KbDocument::CATEGORIES,
         ]);
     }

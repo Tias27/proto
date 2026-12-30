@@ -41,7 +41,8 @@ class AiProbeTest extends TestCase
             }
             if (str_ends_with($url, '/embeddings')) {
                 return $this->embeddingsOk
-                    ? Http::response(['data' => [['index' => 0, 'embedding' => array_fill(0, 8, 0.1)], ['index' => 1, 'embedding' => array_fill(0, 8, 0.2)]]])
+                    ? Http::response(['data' => array_map(fn ($i) => ['index' => $i, 'embedding' => array_fill(0, 8, 0.1 * ($i + 1))],
+                        array_keys((array) ($req->data()['input'] ?? [])))])
                     : Http::response(['error' => ['message' => 'Insufficient balance']], 402);
             }
             $messages = $req['messages'];

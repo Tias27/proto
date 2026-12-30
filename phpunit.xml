@@ -31,6 +31,9 @@
         <env name="SESSION_DRIVER" value="array"/>
         <env name="AI_BASE_URL" value="https://ai.test/v1"/>
         <env name="AI_API_KEY" value="test-key"/>
+        <env name="AI_EMBEDDING_PROVIDER" value="openai"/>
+        <env name="AI_EMBEDDING_BASE_URL" value=""/>
+        <env name="AI_EMBEDDING_API_KEY" value=""/>
         <env name="AI_EMBEDDING_MODEL" value=""/>
         <env name="AI_RETRY_BASE_DELAY_MS" value="0"/>
         <env name="SEED_DEFAULT_PASSWORD" value="password"/>

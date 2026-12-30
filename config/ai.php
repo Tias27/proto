@@ -5,6 +5,10 @@ return [
     'base_url' => rtrim((string) env('AI_BASE_URL', ''), '/'),
     'api_key' => env('AI_API_KEY'),
     'model' => env('AI_MODEL', 'ag/gemini-4-hydrogen-medium'),
+    // Embedding dapat memakai penyedia dan endpoint sendiri (dua API, dua model). Nilai efektif: App\Services\Ai\EmbeddingEndpoint.
+    'embedding_provider' => strtolower((string) env('AI_EMBEDDING_PROVIDER', 'openai')), // openai | gemini
+    'embedding_base_url' => rtrim((string) env('AI_EMBEDDING_BASE_URL', ''), '/'),
+    'embedding_api_key' => env('AI_EMBEDDING_API_KEY') ?: null,
     'embedding_model' => env('AI_EMBEDDING_MODEL') ?: null,
     // Dimensi vektor embedding, diisi dari hasil ai:probe.
     'embedding_dimension' => env('AI_EMBEDDING_DIMENSION') ? (int) env('AI_EMBEDDING_DIMENSION') : null,

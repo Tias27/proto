@@ -16,7 +16,7 @@
                 Model embedding belum dikonfigurasi atau belum terbukti oleh <code>ai:probe</code>. Referensi diambil dengan pencarian kata kunci (FULLTEXT).
             </x-warning-banner>
         @elseif (! $https)
-            <x-warning-banner title="Endpoint AI bukan HTTPS">
+            <x-warning-banner title="Endpoint embedding bukan HTTPS">
                 Hanya dokumen berlabel DUMMY yang dikirim ke layanan embedding. Dokumen lain dicari dengan FULLTEXT.
             </x-warning-banner>
         @endif

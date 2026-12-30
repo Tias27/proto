@@ -37,7 +37,8 @@ class KbTest extends TestCase
     {
         parent::setUp();
         Storage::fake('local');
-        config(['ai.base_url' => 'https://ai.test/v1', 'ai.embedding_model' => null]);
+        config(['ai.base_url' => 'https://ai.test/v1', 'ai.embedding_base_url' => 'https://embed.test/v1', 'ai.embedding_api_key' => 'k',
+            'ai.embedding_model' => null]);
         $this->admin = User::factory()->create(['role' => Role::Admin]);
         $this->fakeEmbeddings = new class implements EmbeddingProvider
         {
@@ -47,9 +48,13 @@ class KbTest extends TestCase
 
             public string $model = 'embed-uji';
 
-            public function embed(array $texts): array
+            /** @var list<array{purpose: string, titles: array}> */
+            public array $log = [];
+
+            public function embed(array $texts, string $purpose = self::DOCUMENT, array $titles = []): array
             {
                 $this->calls++;
+                $this->log[] = ['purpose' => $purpose, 'titles' => $titles];
                 if (in_array($this->calls, $this->failBatches, true)) {
                     throw new AiException('ERR-05', 'gagal');
                 }
@@ -200,7 +205,11 @@ class KbTest extends TestCase
         $this->assertSame(64, KbChunkEmbedding::firstOrFail()->dimension);
         $this->actingAs($this->admin)->get(route('admin.kb.index'))->assertSee('Sebagian gagal')->assertSee('2/3 chunk');
 
+        $this->assertSame('document', $this->fakeEmbeddings->log[0]['purpose']);
+        $this->assertSame(['Standar Uji > Satu'], $this->fakeEmbeddings->log[0]['titles'], 'judul dokumen + jalur heading dikirim');
+
         $res = $this->retriever()->retrieve('skor cvss severity', [$version->id]);
+        $this->assertSame('query', end($this->fakeEmbeddings->log)['purpose']);
         $this->assertSame('hybrid', $res->mode);
         $this->assertSame('Tiga', $res->refs[0]['heading_path']);
         $this->assertSame(1, $res->refs[0]['vector_rank']);
@@ -231,7 +240,7 @@ class KbTest extends TestCase
 
     public function test_non_dummy_document_is_not_embedded_over_http_endpoint(): void
     {
-        config(['ai.embedding_model' => 'embed-uji', 'ai.base_url' => 'http://ai.test/v1']);
+        config(['ai.embedding_model' => 'embed-uji', 'ai.embedding_base_url' => 'http://embed.test/v1']);
 
         $doc = $this->upload("# Bab\n\nIsi standar asli.", ['is_dummy' => '0']);
         $this->assertSame('unavailable', $doc->activeVersion->embedding_status);

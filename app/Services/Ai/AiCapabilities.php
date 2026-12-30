@@ -35,9 +35,31 @@ class AiCapabilities
         return (bool) ($this->probe()['capabilities']['json_mode'] ?? false);
     }
 
+    /** Model embedding yang dipakai, atau null bila embedding belum lengkap dikonfigurasi (model, endpoint, key). */
     public function embeddingModel(): ?string
     {
+        $endpoint = EmbeddingEndpoint::resolve();
+        if ($endpoint['base_url'] === '' || ! $endpoint['api_key']) {
+            return null;
+        }
+
         return config('ai.embedding_model') ?: null;
+    }
+
+    public function embeddingProvider(): string
+    {
+        return EmbeddingEndpoint::resolve()['provider'];
+    }
+
+    public function embeddingHost(): ?string
+    {
+        return parse_url(EmbeddingEndpoint::resolve()['base_url'], PHP_URL_HOST) ?: null;
+    }
+
+    /** SEC-16 untuk endpoint embedding (dapat berbeda dari endpoint chat). */
+    public function embeddingHttps(): bool
+    {
+        return str_starts_with(strtolower(EmbeddingEndpoint::resolve()['base_url']), 'https://');
     }
 
     public function embeddingsEnabled(): bool
@@ -81,9 +103,14 @@ class AiCapabilities
                     (bool) ($cap['vision'] ?? false) => 'Terverifikasi oleh ai:probe, tetapi AI_VISION_ENABLED=false. Bukti dikirim sebagai teks OCR.',
                     default => 'Belum terverifikasi. Bukti dikirim sebagai teks OCR.',
                 }],
-            ['label' => 'Embedding', 'value' => $this->embeddingModel() ?? 'Tidak dipakai', 'ok' => ! $this->embeddingUnverified(),
+            ['label' => 'Embedding', 'value' => $this->embeddingModel()
+                ? $this->embeddingModel().' ('.$this->embeddingProvider().', '.($this->embeddingHost() ?? '-').($this->embeddingHttps() ? '' : ', HTTP').')'
+                : 'Tidak dipakai', 'ok' => ! $this->embeddingUnverified(),
                 'note' => match (true) {
-                    ! $this->embeddingsEnabled() => 'Retrieval memakai FULLTEXT saja.',
+                    ! $this->embeddingsEnabled() => config('ai.embedding_model')
+                        ? 'AI_EMBEDDING_BASE_URL atau AI_EMBEDDING_API_KEY belum diisi. Retrieval memakai FULLTEXT saja.'
+                        : 'Retrieval memakai FULLTEXT saja.',
+                    ! $this->embeddingHttps() => 'Endpoint embedding bukan HTTPS: hanya dokumen KB DUMMY yang di-embed (SEC-16).',
                     $this->embeddingUnverified() => 'Model belum terverifikasi oleh ai:probe.',
                     default => 'Dimensi '.($cap['embedding_dimension'] ?? config('ai.embedding_dimension') ?? '-').'.',
                 }],
