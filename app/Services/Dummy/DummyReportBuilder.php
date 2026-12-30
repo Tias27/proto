@@ -50,6 +50,7 @@ class DummyReportBuilder
         $files[] = $this->rename($this->converter->convert($a, 'pdf', $outDir), $outDir.'/dummy-lengkap-heading.pdf');
         $files[] = $this->rename($this->converter->convert($b, 'pdf', $outDir), $outDir.'/dummy-bermasalah-tabel.pdf');
         $files[] = $this->rename($this->converter->convert($a, 'doc', $outDir), $outDir.'/dummy-lengkap-heading.doc');
+        $files[] = $this->docx($outDir.'/dummy-bermasalah-tabel-revisi.docx', 'tabel', DummyReportData::revised(), 'Aplikasi Helpdesk dan API');
 
         $short = $this->docx($this->workDir.'/scan-sumber.docx', 'heading', array_slice(DummyReportData::complete(), 0, 2), 'Aplikasi Portal Pelanggan (Scan)');
         $files[] = $this->scannedPdf($short, $outDir.'/dummy-scan.pdf');

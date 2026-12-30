@@ -11,6 +11,8 @@ namespace App\Services\Dummy;
  * Bukti Temuan, Risiko.
  *
  * Varian "bermasalah" sengaja memuat cacat (ditandai di `defects`) untuk menguji validasi tahap berikutnya.
+ * Varian "revisi" adalah laporan bermasalah yang sama (5 finding, urutan sama) dengan seluruh cacat diperbaiki,
+ * untuk diunggah sebagai revisi dan menguji perbandingan revisi (FR-REV-02).
  */
 class DummyReportData
 {
@@ -156,6 +158,82 @@ class DummyReportData
                 'asset_type' => 'Web Application',
                 'base_url' => 'https://portal.dummy-corp.test',
                 'endpoint' => null,
+                'standards' => ['OWASP Top 10 2021: A01:2021 - Broken Access Control', 'CWE-601: URL Redirection to Untrusted Site (Open Redirect)'],
+                'recommendation' => 'Batasi tujuan redirect pada daftar URL internal yang diizinkan.',
+                'evidence' => 'Pengguna dialihkan ke domain luar setelah logout.',
+                'evidence_lines' => ['GET /logout?next=https://phishing.attacker.test HTTP/1.1', '', 'HTTP/1.1 302 Found', 'Location: https://phishing.attacker.test'],
+                'risk' => 'Penyerang dapat memanfaatkan domain resmi untuk mengarahkan korban ke halaman phishing.',
+            ],
+        ];
+    }
+
+    /**
+     * Perbaikan dari problematic(): finding dan urutannya sama, setiap cacat di `defects` sudah diperbaiki.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function revised(): array
+    {
+        return [
+            [
+                'title' => 'Insecure Direct Object Reference pada Endpoint Detail Pesanan',
+                'description' => 'Endpoint detail pesanan hanya memeriksa apakah pengguna sudah login, tetapi tidak memeriksa apakah pesanan tersebut milik pengguna yang meminta. Pengguna terautentikasi dapat membaca pesanan milik pelanggan lain dengan mengganti nilai id pada URL.',
+                'cvss' => ['score' => '6.5', 'severity' => 'Medium', 'vector' => 'CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N'],
+                'asset_type' => 'API',
+                'base_url' => 'https://api.dummy-corp.test/v1',
+                'endpoint' => 'GET /orders/{id}',
+                'standards' => ['OWASP Top 10 2021: A01:2021 - Broken Access Control', 'CWE-639: Authorization Bypass Through User-Controlled Key'],
+                'recommendation' => 'Periksa kepemilikan pesanan di sisi server pada setiap permintaan dengan mencocokkan customer_id pesanan dengan pengguna dari token sesi, lalu kembalikan 404 bila tidak cocok.',
+                'evidence' => 'Akun uji A (id pelanggan 2043) berhasil membaca pesanan 7781 milik pelanggan 2044 dengan mengganti nilai id pada URL.',
+                'evidence_lines' => ['GET /v1/orders/7781 HTTP/1.1', 'Host: api.dummy-corp.test', 'Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.dXNlcjIwNDM.dGVzdA', '', 'HTTP/1.1 200 OK', '{"order_id":7781,"customer_id":2044,"alamat":"Jl. Fiktif No. 1"}'],
+                'risk' => 'Data pesanan dan alamat seluruh pelanggan dapat dibaca oleh pengguna terautentikasi mana pun, sehingga terjadi kebocoran data pribadi.',
+            ],
+            [
+                'title' => 'Stored Cross-Site Scripting pada Kolom Komentar Tiket',
+                'description' => 'Isi kolom komentar tiket disimpan tanpa sanitasi dan ditampilkan kepada petugas helpdesk tanpa encoding HTML. Skrip yang disisipkan pelapor tiket dijalankan di browser petugas setiap kali tiket dibuka.',
+                'cvss' => ['score' => '5.4', 'severity' => 'Medium', 'vector' => 'CVSS:3.1/AV:N/AC:L/PR:L/UI:R/S:C/C:L/I:L/A:N'],
+                'asset_type' => 'Web Application',
+                'base_url' => 'https://helpdesk.dummy-corp.test',
+                'endpoint' => 'POST /tickets/{id}/comments',
+                'standards' => ['OWASP Top 10 2021: A03:2021 - Injection', 'CWE-79: Improper Neutralization of Input During Web Page Generation (Cross-site Scripting)'],
+                'recommendation' => 'Sanitasi input komentar di sisi server, lakukan output encoding sesuai konteks HTML saat menampilkan komentar, dan terapkan Content-Security-Policy yang membatasi skrip inline.',
+                'evidence' => 'Komentar berisi payload img onerror tersimpan, lalu skrip dijalankan saat petugas membuka tiket 88.',
+                'evidence_lines' => ['POST /tickets/88/comments HTTP/1.1', 'Host: helpdesk.dummy-corp.test', '', 'body=<img src=x onerror=alert(1)>', '', 'HTTP/1.1 201 Created', '', 'GET /tickets/88 (akun petugas) -> alert(1) dijalankan'],
+                'risk' => 'Penyerang dapat mencuri sesi petugas helpdesk dan melakukan aksi atas nama petugas, termasuk membaca seluruh tiket pelanggan.',
+            ],
+            [
+                'title' => 'Tidak Ada Penguncian Akun Setelah Percobaan Login Gagal Berulang',
+                'description' => 'Endpoint login menerima percobaan kata sandi tanpa batas tanpa penguncian akun atau CAPTCHA, sehingga serangan brute force dapat dilakukan.',
+                'cvss' => ['score' => '7.5', 'severity' => 'High', 'vector' => 'CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N'],
+                'asset_type' => 'Web Application',
+                'base_url' => 'https://portal.dummy-corp.test',
+                'endpoint' => 'POST /auth/login',
+                'standards' => ['OWASP Top 10 2021: A07:2021 - Identification and Authentication Failures', 'CWE-307: Improper Restriction of Excessive Authentication Attempts'],
+                'recommendation' => 'Terapkan pembatasan percobaan login, penguncian akun sementara, dan autentikasi multi-faktor.',
+                'evidence' => '500 percobaan login berturut-turut tidak diblokir dan percobaan ke-501 berhasil masuk.',
+                'evidence_lines' => ['Request 1..500: POST /auth/login', 'Response: HTTP/1.1 401 Unauthorized (tanpa blokir)', 'Request 501: password=Rahasia123', 'Response: HTTP/1.1 302 Found'],
+                'risk' => 'Akun pengguna dengan kata sandi lemah dapat diambil alih melalui brute force.',
+            ],
+            [
+                'title' => 'Tidak Ada Pembatasan Permintaan pada Endpoint Kirim Ulang OTP',
+                'description' => 'Endpoint kirim ulang OTP dapat dipanggil berulang kali tanpa batas sehingga dapat menghabiskan kuota SMS dan mengganggu pengguna.',
+                'cvss' => ['score' => '5.3', 'severity' => 'Medium', 'vector' => 'CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L'],
+                'asset_type' => 'API',
+                'base_url' => 'https://api.dummy-corp.test/v1',
+                'endpoint' => 'POST /otp/resend',
+                'standards' => ['OWASP API Security Top 10 2023: API4:2023 - Unrestricted Resource Consumption', 'CWE-770: Allocation of Resources Without Limits or Throttling'],
+                'recommendation' => 'Terapkan rate limiting per nomor telepon dan per alamat IP pada endpoint OTP.',
+                'evidence' => '100 permintaan kirim ulang OTP dalam satu menit ke nomor uji seluruhnya diterima dengan status 200.',
+                'evidence_lines' => ['POST /v1/otp/resend HTTP/1.1', 'Host: api.dummy-corp.test', '{"phone":"+62800000000"}', '', 'Request 1..100 dalam 60 detik', 'Response: HTTP/1.1 200 OK {"sent":true} (tanpa batas)'],
+                'risk' => 'Biaya SMS meningkat dan pengguna dapat menerima pesan OTP berulang yang mengganggu.',
+            ],
+            [
+                'title' => 'Open Redirect pada Parameter next di Halaman Logout',
+                'description' => 'Parameter next pada halaman logout menerima URL eksternal mana pun dan mengalihkan pengguna tanpa validasi.',
+                'cvss' => ['score' => '5.4', 'severity' => 'Medium', 'vector' => 'CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:L/I:L/A:N'],
+                'asset_type' => 'Web Application',
+                'base_url' => 'https://portal.dummy-corp.test',
+                'endpoint' => 'GET /logout?next=',
                 'standards' => ['OWASP Top 10 2021: A01:2021 - Broken Access Control', 'CWE-601: URL Redirection to Untrusted Site (Open Redirect)'],
                 'recommendation' => 'Batasi tujuan redirect pada daftar URL internal yang diizinkan.',
                 'evidence' => 'Pengguna dialihkan ke domain luar setelah logout.',
