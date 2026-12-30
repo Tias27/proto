@@ -134,3 +134,12 @@ onReady(() => {
 
 // Dialog yang harus terbuka saat halaman dimuat (mis. ada error validasi di dalamnya).
 onReady(() => document.querySelectorAll('dialog[data-autoopen]').forEach((d) => d.showModal()));
+
+// Chip KB-REF-n membuka blok referensinya (DESIGN 19.4): <a data-open-details="id">.
+onReady(() => {
+    document.addEventListener('click', (e) => {
+        const chip = e.target.closest('[data-open-details]');
+        const target = chip && document.getElementById(chip.dataset.openDetails);
+        if (target) target.open = true;
+    });
+});

@@ -70,6 +70,7 @@ class SanitizationService
                         'sanitized_key' => $updates[$image->id]['sanitized_key'] ?? $image->sanitized_storage_key,
                         'ocr_text' => $text->sanitize($image->ocr_text, true),
                         'ocr_confidence' => $image->ocr_confidence,
+                        'link_confidence' => $image->link_confidence,
                     ];
                 }
                 $findings[$finding->id] = $data;

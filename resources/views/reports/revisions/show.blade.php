@@ -13,6 +13,10 @@
     <div class="space-y-4">
         <x-warning-banner type="info">AI hanya memberi usulan. Keputusan akhir ada pada reviewer.</x-warning-banner>
 
+        @if ($revision->processing_stage === 'waiting_ai')
+            {{-- ERR-05: antre ulang otomatis --}}
+            <x-warning-banner type="info" title="Menunggu layanan AI">{{ $revision->failure_message }}</x-warning-banner>
+        @endif
         @if ($revision->processing_status === 'failed')
             <x-warning-banner title="Revisi gagal diproses">{{ $revision->failure_message ?: 'Terjadi kesalahan. Silakan coba beberapa saat lagi.' }}</x-warning-banner>
         @endif
@@ -39,6 +43,34 @@
             <x-stat-card label="Perlu review manusia" :value="(int) ($summary->flagged ?? 0)" icon="eye" tone="sky" />
         </div>
 
+        @if ($result)
+            @php $run = $result->run; @endphp
+            <section class="card p-4">
+                {{-- FR-VAL-08, BR-15: konfigurasi yang dipakai run ini --}}
+                <h2 class="text-sm font-semibold mb-3">Run validasi</h2>
+                <dl class="grid gap-2 sm:grid-cols-3 text-sm">
+                    <div><dt class="text-slate-600">Waktu</dt><dd>{{ \App\Support\Display::datetime($run->started_at) }} sampai {{ \App\Support\Display::datetime($run->finished_at) }}</dd></div>
+                    <div><dt class="text-slate-600">Versi aturan dan prompt</dt><dd>Aturan v{{ $run->rule_version }} · {{ $run->prompt_version }}</dd></div>
+                    <div><dt class="text-slate-600">Pencarian referensi</dt><dd>{{ $result->retrievalLabel() }}</dd></div>
+                    <div><dt class="text-slate-600">Penilaian gambar</dt><dd>{{ $run->vision_used ? 'Gambar tersensor dibaca langsung oleh AI' : 'Lewat teks OCR (setiap bukti gambar yang dinilai mendukung tetap ditinjau manusia)' }}</dd></div>
+                    <div class="sm:col-span-2"><dt class="text-slate-600">Knowledge base</dt>
+                        <dd>@foreach ((array) $run->kb_version_set as $kb){{ $kb['title'] }} v{{ $kb['version_no'] }}@if ($kb['is_dummy'] ?? false) (DUMMY)@endif{{ $loop->last ? '' : ' · ' }}@endforeach</dd></div>
+                    @unless (request()->user()->isPentester())
+                        <div><dt class="text-slate-600">Model AI</dt><dd class="break-all">{{ $run->model }}@if ($run->embedding_model) · embedding {{ $run->embedding_model }}@endif</dd></div>
+                        <div><dt class="text-slate-600">Pemakaian</dt><dd>{{ $run->ai_calls }} panggilan AI, {{ $run->ai_retries }} ulang@if ($run->tokens_total !== null), {{ number_format($run->tokens_total, 0, ',', '.') }} token@endif</dd></div>
+                    @endunless
+                </dl>
+                @if ($run->warnings)
+                    <details class="mt-3 text-sm">
+                        <summary class="cursor-pointer text-slate-700">Catatan proses ({{ count($run->warnings) }})</summary>
+                        <ul class="mt-1 list-disc pl-5 text-xs text-slate-700 space-y-0.5">
+                            @foreach ($run->warnings as $w)<li>{{ $w }}</li>@endforeach
+                        </ul>
+                    </details>
+                @endif
+            </section>
+        @endif
+
         <section class="card p-4">
             <h2 class="text-sm font-semibold mb-3">File revisi</h2>
             @if ($file)
@@ -63,24 +95,11 @@
                     <x-empty-state title="Tidak ada finding yang terbaca dari revisi ini." icon="document" />
                 @endif
             @else
-                <ul class="divide-y divide-slate-100">
+                <div class="divide-y divide-slate-100">
                     @foreach ($revision->findings as $f)
-                        <li class="px-4 py-3 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-                            <div class="min-w-0">
-                                <p class="font-medium text-slate-900 break-words">{{ $f->ordinal }}. {{ $f->title ?: '(tanpa judul)' }}</p>
-                                <p class="text-xs text-slate-600">
-                                    CVSS {{ $f->cvss_score ?? '-' }}@if ($f->severity) · {{ $f->severity }}@endif
-                                    @unless ($f->template_match) · <span class="text-amber-800">tidak cocok dengan template</span>@endunless
-                                    · {{ $revision->images->where('finding_id', $f->id)->count() }} gambar bukti
-                                </p>
-                                @foreach ((array) $f->warnings as $w)
-                                    <p class="text-xs text-amber-800">{{ $w['message'] ?? $w }}</p>
-                                @endforeach
-                            </div>
-                            <x-class-badge :value="$classes[$f->id] ?? null" />
-                        </li>
+                        @include('reports.revisions.partials.finding-result', ['f' => $f])
                     @endforeach
-                </ul>
+                </div>
             @endif
         </section>
 

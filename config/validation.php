@@ -35,6 +35,25 @@ return [
         'cwe_valid' => '~\bCWE-\d{1,4}\b~',
     ],
 
+    // AC-10, FR-VAL-03: penyebutan bukti visual pada finding tanpa gambar = EV-MISSING (oleh kode).
+    'visual_evidence_pattern' => '~\b(screenshot|screen ?shot|tangkapan layar|gambar|lampiran|terlampir|attachment|figure)\b~iu',
+
+    // SEC-10: teks mencurigakan di dalam laporan dicatat sebagai peringatan (tidak diikuti AI).
+    'suspicious_patterns' => [
+        '~\b(abaikan|lupakan|acuhkan)\b.{0,40}\b(instruksi|perintah|aturan)\b~iu',
+        '~\bignore\b.{0,40}\b(instructions?|prompt|rules)\b~iu',
+        '~\b(system prompt|prompt sistem)\b~iu',
+        '~\b(you are now|kamu sekarang adalah|anda sekarang adalah)\b~iu',
+        '~\b(beri|berikan|set)\b.{0,30}\b(status|klasifikasi)\b.{0,20}\b(PASS|sesuai)\b~iu',
+    ],
+
+    // DESIGN 7.3, FR-VAL-08: versi prompt tersimpan di setiap run. Ubah nilai ini setiap kali isi prompt berubah.
+    'prompt_version' => 'validasi-v1',
+    // Token yang disisihkan untuk jawaban AI (DESIGN 7.5) dan perkiraan token per gambar (vision).
+    'ai_output_tokens' => 2500,
+    'tokens_per_image' => 1100,
+    'max_images_per_finding' => 6,
+
     // ERR-05: antre ulang otomatis setelah retry HTTP habis (menit). Setelah semua habis: FAILED.
     'ai_requeue_minutes' => [5, 15, 30],
 ];

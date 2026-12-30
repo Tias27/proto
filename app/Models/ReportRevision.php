@@ -25,6 +25,7 @@ class ReportRevision extends Model
         'retrieval' => 'Pencarian referensi KB',
         'validation' => 'Validasi finding',
         'classification' => 'Klasifikasi',
+        'waiting_ai' => 'Menunggu layanan AI, akan diproses ulang otomatis',
     ];
 
     public const PROCESSING_LABELS = [

@@ -8,6 +8,7 @@ use App\Models\Report;
 use App\Models\ReportRevision;
 use App\Services\Reports\ReportUploadService;
 use App\Support\RunSummary;
+use App\Support\ValidationResultView;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -52,19 +53,19 @@ class RevisionController extends Controller
             "Revisi {$revision->revision_no} berhasil diunggah dan masuk antrean pemrosesan.");
     }
 
-    /** FR-PTR-02, FR-PTR-04: hasil satu revisi. Rincian validasi dilengkapi pada tahap validasi. */
+    /** FR-PTR-02, FR-PTR-03, FR-PTR-04, DESIGN 19.4: hasil validasi satu revisi. */
     public function show(Report $report, ReportRevision $revision): View
     {
         Gate::authorize('view', $report);
 
         $revision->load(['uploader', 'file', 'extraction:id,revision_id,status,warnings,finding_count,unmatched_count',
-            'findings:id,revision_id,ordinal,ref,title,severity,cvss_score,template_match,warnings', 'latestCompletedRun',
+            'findings' => fn ($q) => $q->orderBy('ordinal')->select(['id', 'revision_id', 'ordinal', 'ref', 'title', 'description', 'cvss_score_raw', 'cvss_score',
+                'cvss_vector', 'severity', 'affected_resources', 'standards', 'recommendation', 'evidence_text', 'risk', 'template_match', 'warnings']),
+            'latestCompletedRun',
             'images' => fn ($q) => $q->orderBy('order_no')->select(['id', 'revision_id', 'finding_id', 'image_ref', 'mime', 'width', 'height', 'page', 'order_no', 'ocr_confidence', 'link_confidence', 'field_key', 'sensor_status', 'redacted_boxes', 'sensor_note', 'sanitized_storage_key'])]);
         $summary = RunSummary::forRuns([$revision->latestCompletedRun?->id])[$revision->latestCompletedRun?->id ?? 0] ?? null;
-        $classes = $revision->latestCompletedRun
-            ? $revision->latestCompletedRun->classifications()->pluck('class', 'finding_id')
-            : collect();
+        $result = $revision->latestCompletedRun ? new ValidationResultView($revision->latestCompletedRun, $revision) : null;
 
-        return view('reports.revisions.show', compact('report', 'revision', 'summary', 'classes'));
+        return view('reports.revisions.show', compact('report', 'revision', 'summary', 'result'));
     }
 }

@@ -11,8 +11,10 @@ use App\Models\Report;
 use App\Models\ReportRevision;
 use App\Models\SanitizationMap;
 use App\Models\User;
+use App\Models\ValidationRun;
 use App\Services\Sanitization\SanitizationFailed;
 use App\Services\Sanitization\SanitizationService;
+use App\Services\Validation\ValidationPipeline;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -24,6 +26,7 @@ use Tests\TestCase;
 /**
  * FR-SAN-01 sampai FR-SAN-03, BR-14, DESIGN 16.4: sensor setelah ekstraksi, sebelum data dikirim ke AI.
  * Alur penuh memakai queue sync: unggah -> ekstraksi -> ValidateReportJob (langkah sensor).
+ * Langkah sesudah sensor (ValidationPipeline) diganti stub di sini; alurnya diuji di tests/Feature/Validation.
  */
 class SanitizationTest extends TestCase
 {
@@ -38,6 +41,9 @@ class SanitizationTest extends TestCase
         config(['sanitization.words' => ['PT Contoh Dummy Sejahtera'], 'sanitization.domain_allowlist' => []]);
         $this->owner = User::factory()->pentester()->create();
         $this->activeTemplate();
+        $pipeline = Mockery::mock(ValidationPipeline::class);
+        $pipeline->shouldReceive('run')->andReturn(new ValidationRun);
+        $this->instance(ValidationPipeline::class, $pipeline);
     }
 
     private function uploadDummy(string $file = 'dummy-lengkap-heading.docx'): Report
