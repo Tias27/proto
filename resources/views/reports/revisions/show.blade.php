@@ -25,6 +25,9 @@
                 @if ($file && ! $file->purged_at)
                     <a href="{{ route('revisions.files.original', $revision) }}" class="btn-secondary"><x-icon name="download" class="h-4 w-4" />Unduh file asli</a>
                 @endif
+                @if ($revision->previous_revision_id)
+                    <a href="{{ route('reports.compare', [$report, 'from' => $revision->previous_revision_id, 'to' => $revision->id]) }}" class="btn-secondary"><x-icon name="compare" class="h-4 w-4" />Bandingkan dengan revisi sebelumnya</a>
+                @endif
                 @if ($isCurrent && ! $v2 && auth()->user()->can('uploadRevision', $report))
                     <a href="{{ route('reports.revisions.create', $report) }}" class="btn-primary"><x-icon name="upload" class="h-4 w-4" />Unggah revisi</a>
                 @endif

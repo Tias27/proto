@@ -5,6 +5,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ReviewController;
+use App\Http\Controllers\RevisionCompareController;
 use App\Http\Controllers\RevisionController;
 use App\Http\Controllers\RevisionFileController;
 use App\Http\Controllers\RevisionImageController;
@@ -42,6 +43,7 @@ Route::middleware(['auth', 'active', 'password.fresh'])->group(function () {
     // ---- Pemilik, reviewer, admin: akses diperiksa ReportPolicy (404 untuk objek milik orang lain).
     Route::get('/reports/{report}', [ReportController::class, 'show'])->name('reports.show');
     Route::get('/reports/{report}/status.json', [ReportController::class, 'status'])->middleware('throttle:polling')->name('reports.status');
+    Route::get('/reports/{report}/compare', RevisionCompareController::class)->name('reports.compare');
     Route::get('/reports/{report}/revisions/{revision}', [RevisionController::class, 'show'])->scopeBindings()->name('reports.revisions.show');
     Route::get('/revisions/{revision}/files/original', [RevisionFileController::class, 'original'])->name('revisions.files.original');
     Route::get('/revisions/{revision}/images/{image}/{variant}', RevisionImageController::class)
