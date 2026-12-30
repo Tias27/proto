@@ -99,7 +99,7 @@
                 ['Pemeriksaan file', 'Format, ukuran, dan jumlah halaman diperiksa.'],
                 ['Pembacaan finding', 'Setiap finding dan gambar bukti dibaca dari dokumen.'],
                 ['Validasi', 'Sistem dan AI memeriksa tiap finding terhadap aturan dan referensi.'],
-                ['Hasil', 'Laporan dikembalikan dengan catatan perbaikan, atau diteruskan ke reviewer.'],
+                ['Hasil', \App\Support\Ui::review() ? 'Laporan dikembalikan dengan catatan perbaikan, atau diteruskan ke reviewer.' : 'Ada perbaikan besar: laporan dikembalikan dengan catatan perbaikan. Selain itu: lolos pemeriksaan.'],
             ] as $i => [$step, $desc])
                 <li class="flex gap-3">
                     <span class="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-canvas text-xs font-semibold text-ink-700 ring-1 ring-ink-900/10">{{ $i + 1 }}</span>

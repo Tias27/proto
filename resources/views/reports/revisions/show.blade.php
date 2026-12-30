@@ -90,7 +90,7 @@
                             </li>
                         @endforeach
                     </ol>
-                    <p class="mt-3 border-t border-brand-100 px-2 pt-3 text-xs text-ink-600">AI hanya memberi usulan. Keputusan akhir ada pada reviewer.</p>
+                    <p class="mt-3 border-t border-brand-100 px-2 pt-3 text-xs text-ink-600">AI hanya memberi usulan. {{ \App\Support\Ui::review() ? 'Keputusan akhir ada pada reviewer.' : 'Baca alasan di setiap finding sebelum memakai hasilnya.' }}</p>
                 </nav>
 
                 <div class="space-y-5 min-w-0">

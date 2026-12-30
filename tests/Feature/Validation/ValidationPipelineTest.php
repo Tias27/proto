@@ -241,6 +241,42 @@ class ValidationPipelineTest extends TestCase
         $this->assertTrue(FindingCheck::where('category', 'references')->sole()->needs_human_review);
     }
 
+    public function test_without_review_stage_report_without_major_passes_validation(): void
+    {
+        config(['workflow.review_enabled' => false]);
+        $report = $this->validating();
+        $this->finding($report);
+
+        $this->assertSame(ReportStatus::Approved, $this->validate($report)->status, 'tanpa reviewer: tidak ada MAJOR berarti lolos');
+        $this->assertSame('ai', $report->status_source);
+        $this->assertSame('ai', $report->currentRevision->status_source);
+        $this->assertSame('Lolos pemeriksaan', $report->statusLabelFor($this->owner));
+        $this->assertSame(['status' => 'APPROVED', 'status_source' => 'ai'], array_intersect_key(AuditLog::where('action', 'validation.completed')->sole()->after, ['status' => 1, 'status_source' => 1]));
+    }
+
+    public function test_without_review_stage_minor_and_flagged_findings_do_not_block(): void
+    {
+        config(['workflow.review_enabled' => false]);
+        $this->refs = [];
+        $report = $this->validating();
+        $this->finding($report);
+        $this->ai->responder = fn ($m) => json_encode($this->answer('f1', array_fill_keys(['name', 'description', 'severity_cvss', 'references', 'evidence'], ['kb_refs' => []])));
+
+        $this->assertSame(ReportStatus::Approved, $this->validate($report)->status);
+        $this->assertSame([FindingClass::Minor, true], [FindingClassification::sole()->class, FindingClassification::sole()->needs_human_review]);
+    }
+
+    public function test_without_review_stage_major_issue_still_returns_report(): void
+    {
+        config(['workflow.review_enabled' => false]);
+        $report = $this->validating();
+        $this->finding($report);
+        $this->ai->responder = fn ($m) => json_encode($this->answer('f1', ['name' => ['status' => 'tidak_sesuai', 'issues' => ['NAME_MISMATCH'], 'reason' => 'Nama tidak sesuai.']]));
+
+        $this->assertSame(ReportStatus::Returned, $this->validate($report)->status, 'BR-01');
+        $this->assertSame('Dikembalikan oleh AI', $report->statusLabelFor($this->owner));
+    }
+
     public function test_invalid_kb_citation_is_dropped_and_flagged(): void
     {
         $report = $this->validating();

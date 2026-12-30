@@ -13,7 +13,11 @@
         @endforeach
         <div class="flex gap-2.5">
             <x-icon name="eye" class="mt-0.5 h-4 w-4 shrink-0 text-sky-700" />
-            <div><dt class="!text-sm !font-bold !text-ink-900">Perlu dicek reviewer</dt><dd class="text-ink-600">Sistem belum yakin, jadi keputusan akhirnya diserahkan ke reviewer.</dd></div>
+            @if (\App\Support\Ui::review())
+                <div><dt class="!text-sm !font-bold !text-ink-900">Perlu dicek reviewer</dt><dd class="text-ink-600">Sistem belum yakin, jadi keputusan akhirnya diserahkan ke reviewer.</dd></div>
+            @else
+                <div><dt class="!text-sm !font-bold !text-ink-900">Perlu dicek ulang</dt><dd class="text-ink-600">Sistem belum yakin dengan hasilnya. Baca alasannya dan pastikan sendiri isi finding tersebut.</dd></div>
+            @endif
         </div>
         <div class="flex gap-2.5 sm:col-span-2">
             <x-icon name="book" class="mt-0.5 h-4 w-4 shrink-0 text-brand-700" />

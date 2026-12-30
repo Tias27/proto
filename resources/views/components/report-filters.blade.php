@@ -23,7 +23,7 @@
             <label @class(['label', 'sr-only' => $compact]) for="f-status">Status</label>
             <select id="f-status" name="status" class="input">
                 <option value="">{{ $compact ? 'Semua status' : 'Semua' }}</option>
-                @foreach ($statuses as $s)<option value="{{ $s->value }}" @selected(($filters['status'] ?? '') === $s->value)>{{ $s->label() }}</option>@endforeach
+                @foreach ($statuses as $s)<option value="{{ $s->value }}" @selected(($filters['status'] ?? '') === $s->value)>{{ \App\Support\Ui::statusLabel($s) }}</option>@endforeach
             </select>
         </div>
         <div @class(['md:w-44' => $compact])>

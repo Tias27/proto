@@ -40,7 +40,7 @@
                         </div>
                     </td>
                     <td class="px-3 py-3">
-                        <span class="pill {{ Ui::GROUP_PILLS[$g] }}"><span @class(['pill-dot', 'ping-ink' => $g === 'proc'])></span>{{ $simple ? Ui::GROUP_LABELS[$g] : $r->statusLabelFor(auth()->user()) }}</span>
+                        <span class="pill {{ Ui::GROUP_PILLS[$g] }}"><span @class(['pill-dot', 'ping-ink' => $g === 'proc'])></span>{{ $simple ? Ui::groupLabel($g) : $r->statusLabelFor(auth()->user()) }}</span>
                     </td>
                     <td class="hidden px-3 py-3 md:table-cell">
                         @if ($g === 'proc')

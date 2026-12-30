@@ -2,13 +2,13 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\ReportStatus;
 use App\Http\Controllers\Concerns\RespondsToUpload;
 use App\Http\Requests\Reports\StoreReportRequest;
 use App\Models\Report;
 use App\Services\Reports\ReportUploadService;
 use App\Support\ReportFilters;
 use App\Support\RunSummary;
+use App\Support\Ui;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -34,7 +34,7 @@ class ReportController extends Controller
             'reports' => $reports,
             'filters' => $filters,
             'summaries' => RunSummary::forReports($reports->getCollection()),
-            'statuses' => ReportStatus::cases(),
+            'statuses' => Ui::statusOptions(),
         ]);
     }
 

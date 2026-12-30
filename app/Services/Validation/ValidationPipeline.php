@@ -184,11 +184,16 @@ class ValidationPipeline
             'major' => $classes->where('class', FindingClass::Major)->count(),
             'flagged' => $classes->where('needs_human_review', true)->count(),
         ];
-        // BR-01: satu MAJOR -> RETURNED (sumber AI). BR-02, BR-03: selain itu PENDING_REVIEW.
-        $to = $summary['major'] > 0 ? ReportStatus::Returned : ReportStatus::PendingReview;
+        // BR-01: satu MAJOR -> RETURNED (sumber AI). BR-02, BR-03: selain itu PENDING_REVIEW, atau langsung APPROVED
+        // (lolos pemeriksaan, sumber AI) bila tahap reviewer dimatikan.
+        $to = match (true) {
+            $summary['major'] > 0 => ReportStatus::Returned,
+            ReportWorkflow::reviewEnabled() => ReportStatus::PendingReview,
+            default => ReportStatus::Approved,
+        };
 
         $this->workflow->transition($revision->report, $to,
-            attributes: $to === ReportStatus::Returned ? ['status_source' => 'ai'] : [],
+            attributes: $to === ReportStatus::PendingReview ? [] : ['status_source' => 'ai'],
             action: 'validation.completed',
             within: function (Report $locked) use ($revision, $run, $stats, $warnings, $modes, $total) {
                 $run->forceFill($this->totals($stats) + [

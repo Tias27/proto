@@ -47,8 +47,8 @@ Route::middleware(['auth', 'active', 'password.fresh'])->group(function () {
     Route::get('/revisions/{revision}/images/{image}/{variant}', RevisionImageController::class)
         ->whereIn('variant', ['original', 'sanitized'])->name('revisions.images.show');
 
-    // ---- Reviewer (DESIGN 11.2, 18)
-    Route::middleware('role:reviewer')->prefix('review')->name('review.')->group(function () {
+    // ---- Reviewer (DESIGN 11.2, 18). 404 bila tahap reviewer dimatikan (config workflow.review_enabled).
+    Route::middleware(['review.enabled', 'role:reviewer'])->prefix('review')->name('review.')->group(function () {
         Route::get('/', [ReviewController::class, 'index'])->name('index');
         Route::get('/history', [ReviewController::class, 'history'])->name('history');
     });

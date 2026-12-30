@@ -3,10 +3,14 @@
     /*
      * Langkah alur laporan (DESIGN 11): diunggah -> diproses -> validasi -> review -> disetujui.
      * Status per langkah: done, current, error, todo. Label langkah yang sedang aktif mengikuti status laporan.
+     * Tanpa tahap reviewer: diunggah -> diproses -> validasi -> lolos pemeriksaan. Laporan yang masih punya jejak
+     * reviewer (menunggu/sedang direview, dikembalikan atau disetujui reviewer) tetap memakai lima langkah.
      */
     $S = \App\Enums\ReportStatus::class;
     $st = $report->status;
     $byReviewer = $st === $S::Returned && $report->status_source === 'reviewer';
+    $withReview = \App\Support\Ui::review() || $byReviewer || in_array($st, [$S::PendingReview, $S::InReview], true)
+        || ($st === $S::Approved && $report->status_source !== 'ai');
     [$at, $state] = match (true) {
         $st === $S::Queued => [1, 'current'],
         $st === $S::Extracting => [1, 'current'],
@@ -16,10 +20,12 @@
         $byReviewer => [3, 'error'],
         $report->isAiReturnUnderReview() => [3, 'current'],
         $st === $S::PendingReview, $st === $S::InReview => [3, 'current'],
-        $st === $S::Approved => [5, 'done'],
+        $st === $S::Approved => [$withReview ? 5 : 4, 'done'],
         default => [0, 'current'],
     };
-    $steps = ['Diunggah', 'Diproses', 'Diperiksa sistem', 'Dicek reviewer', 'Disetujui'];
+    $steps = $withReview
+        ? ['Diunggah', 'Diproses', 'Diperiksa sistem', 'Dicek reviewer', 'Disetujui']
+        : ['Diunggah', 'Diproses', 'Diperiksa sistem', 'Lolos pemeriksaan'];
     $active = match (true) {
         $st === $S::Failed => 'Gagal diproses',
         $st === $S::Returned => $byReviewer ? 'Dikembalikan reviewer' : 'Dikembalikan AI',

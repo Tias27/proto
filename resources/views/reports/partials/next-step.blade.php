@@ -24,6 +24,11 @@
             'title' => $report->status === $S::InReview ? 'Sedang dicek reviewer' : 'Menunggu dicek reviewer',
             'body' => 'Hasil pemeriksaan sistem sudah diteruskan ke reviewer. Belum ada yang perlu Anda lakukan.',
         ],
+        $report->status === $S::Approved && $report->status_source === 'ai' => [
+            'dot' => 'bg-emerald-400',
+            'title' => 'Lolos pemeriksaan',
+            'body' => 'Tidak ada finding yang perlu perbaikan besar. Catatan perbaikan kecil, kalau ada, tetap bisa dibaca di hasil pemeriksaan.',
+        ],
         $report->status === $S::Approved => [
             'dot' => 'bg-emerald-400',
             'title' => 'Laporan disetujui',
@@ -46,6 +51,8 @@
                 @if (! $onResults && $latestUrl)<a href="{{ $latestUrl }}" class="btn-secondary">Lihat yang perlu diperbaiki</a>@endif
                 @if ($canRevise)<a href="{{ route('reports.revisions.create', $report) }}" class="btn-primary"><x-icon name="upload" class="h-4 w-4" />Unggah revisi</a>@endif
             </div>
+        @elseif ($report->status === $S::Approved && ! $onResults && $latestUrl)
+            <div class="flex flex-wrap gap-2 pl-5 sm:pl-0"><a href="{{ $latestUrl }}" class="btn-secondary">Lihat hasil pemeriksaan</a></div>
         @endif
     </section>
 @endif

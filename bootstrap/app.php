@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\AssignRequestId;
 use App\Http\Middleware\EnsureActiveUser;
+use App\Http\Middleware\EnsureReviewEnabled;
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\RequireFreshPassword;
 use App\Http\Middleware\SecurityHeaders;
@@ -27,6 +28,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => EnsureRole::class,
             'active' => EnsureActiveUser::class,
             'password.fresh' => RequireFreshPassword::class,
+            'review.enabled' => EnsureReviewEnabled::class,
         ]);
         $middleware->redirectGuestsTo(fn () => route('login'));
         $middleware->redirectUsersTo(fn () => route('dashboard'));

@@ -92,6 +92,14 @@ function ipLoginCountdown(root) {
     document.querySelectorAll('input[name="email"], input[name="password"]').forEach((i) => i.addEventListener('focus', stop, { once: true }));
 }
 
+// Garis SVG yang "digambar" (.draw, .draw-late): setelah animasi selesai pola dash dilepas, karena Chrome kadang tidak
+// menggambar ulang garis di keadaan akhir animasi dash, sehingga garis tetap tak terlihat.
+function drawnLines(root) {
+    root.querySelectorAll('.draw, .draw-late').forEach((path) => {
+        path.addEventListener('animationend', () => path.classList.add('drawn'), { once: true });
+    });
+}
+
 export function initMotion(root = document) {
     segmentedFilters(root);
     ipLoginCountdown(root);
@@ -102,4 +110,5 @@ export function initMotion(root = document) {
     }
     countUp(root);
     donuts(root);
+    drawnLines(root);
 }

@@ -5,7 +5,7 @@
         $parts = array_filter(['major' => (int) $s->major, 'minor' => (int) $s->minor, 'pass' => (int) $s->pass]);
         $plain = \App\Support\Ui::simple();
         $words = $plain ? ['major' => 'perbaikan besar', 'minor' => 'perbaikan kecil', 'pass' => 'sesuai'] : ['major' => 'MAJOR', 'minor' => 'MINOR', 'pass' => 'PASS'];
-        $flagWord = $plain ? 'dicek reviewer' : 'perlu review';
+        $flagWord = \App\Support\Ui::review() ? ($plain ? 'dicek reviewer' : 'perlu review') : ($plain ? 'dicek ulang' : 'perlu dicek manual');
         $row = ($layout ?? 'stack') === 'row'; // 'row': bilah dan kalimat berdampingan
     @endphp
     <span @class(['min-w-[9rem]', 'flex flex-wrap items-center gap-x-3 gap-y-1' => $row, 'block' => ! $row])>

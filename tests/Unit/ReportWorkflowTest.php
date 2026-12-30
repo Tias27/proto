@@ -4,9 +4,9 @@ namespace Tests\Unit;
 
 use App\Enums\ReportStatus as S;
 use App\Services\Workflow\ReportWorkflow;
-use PHPUnit\Framework\TestCase;
+use Tests\TestCase;
 
-// PRD 16.2: tabel transisi.
+// PRD 16.2: tabel transisi (mode review aktif, lihat phpunit.xml; mode tanpa reviewer di ReviewDisabledTest).
 class ReportWorkflowTest extends TestCase
 {
     public function test_allowed_transitions_follow_prd_table(): void

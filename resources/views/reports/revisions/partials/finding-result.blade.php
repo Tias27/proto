@@ -48,7 +48,7 @@
                         <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
                             <h4 class="font-semibold text-ink-950">{{ V::categoryLabel($c->category) }}</h4>
                             <span class="badge {{ V::statusClasses($c->status) }}">{{ V::statusLabel($c->status) }}</span>
-                            @if ($c->needs_human_review)<span class="badge bg-sky-50 text-sky-800"><x-icon name="eye" class="h-3.5 w-3.5" />{{ $simple ? 'Perlu dicek reviewer' : 'Perlu ditinjau' }}</span>@endif
+                            @if ($c->needs_human_review)<span class="badge bg-sky-50 text-sky-800"><x-icon name="eye" class="h-3.5 w-3.5" />{{ Ui::reviewLabel() }}</span>@endif
                         </div>
                         <p class="mt-1 text-[15px] leading-relaxed text-ink-800 break-words">{{ $reason }}</p>
 
@@ -95,7 +95,7 @@
 
         @if ($cls->needs_human_review && $cls->review_reasons && ! $simple)
             <div class="mt-5 rounded-2xl bg-sky-50 px-4 py-3 text-sm text-sky-950">
-                <p class="font-bold">{{ $simple ? 'Kenapa perlu dicek reviewer' : 'Alasan perlu ditinjau manusia' }}</p>
+                <p class="font-bold">{{ Ui::reviewReasonTitle() }}</p>
                 <ul class="mt-1 list-disc pl-5 space-y-0.5">
                     @foreach ($cls->review_reasons as $reason)<li>{{ Ui::plain($reason) }}</li>@endforeach
                 </ul>
@@ -144,7 +144,7 @@
         @endif
         @if ($cls && $simple && $cls->needs_human_review && $cls->review_reasons)
             <details>
-                <summary class="cursor-pointer font-semibold text-sky-800">Kenapa perlu dicek reviewer?</summary>
+                <summary class="cursor-pointer font-semibold text-sky-800">{{ Ui::reviewReasonTitle() }}?</summary>
                 <ul class="mt-2 list-disc pl-5 space-y-0.5 text-ink-700">
                     @foreach ($cls->review_reasons as $reason)<li>{{ Ui::plain($reason) }}</li>@endforeach
                 </ul>

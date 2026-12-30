@@ -26,11 +26,32 @@ class ReportWorkflow
         'APPROVED' => [],
     ];
 
+    /**
+     * Transisi tambahan bila tahap reviewer dimatikan (config workflow.review_enabled = false): hasil validasi tanpa
+     * MAJOR langsung APPROVED, dan PENDING_REVIEW yang tertinggal dari mode review dapat ditutup (reports:approve-pending).
+     *
+     * @var array<string, list<string>>
+     */
+    public const WITHOUT_REVIEW = [
+        'VALIDATING' => ['APPROVED'],
+        'PENDING_REVIEW' => ['APPROVED'],
+    ];
+
     public function __construct(private readonly AuditLogger $audit) {}
+
+    public static function reviewEnabled(): bool
+    {
+        return (bool) config('workflow.review_enabled');
+    }
 
     public static function allowed(S $from, S $to): bool
     {
-        return in_array($to->value, self::TRANSITIONS[$from->value] ?? [], true);
+        $next = self::TRANSITIONS[$from->value] ?? [];
+        if (! self::reviewEnabled()) {
+            $next = [...$next, ...self::WITHOUT_REVIEW[$from->value] ?? []];
+        }
+
+        return in_array($to->value, $next, true);
     }
 
     /**

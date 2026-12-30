@@ -885,6 +885,20 @@ Setiap transisi dicatat di audit log dengan status sebelum dan sesudah.
 - Status dan hasil validasi dari run yang sama disimpan dalam satu transaksi.
 - Pentester tidak dapat melihat status PENDING_REVIEW atau IN_REVIEW sebagai aksi yang bisa dilakukannya. Status tersebut hanya informasi.
 
+### 16.4 Mode Fokus Pentester (keputusan pengguna, 30 Desember 2026)
+
+Aplikasi difokuskan pada alur pentester: pentester mengunggah laporan, sistem dan AI memeriksa finding terhadap knowledge base, lalu pentester merevisi bila perlu. Tahap reviewer dapat dimatikan dengan `REVIEW_ENABLED=false`, dan ini menjadi nilai default. Admin tetap ada untuk mengelola knowledge base, aturan, template, dan akun.
+
+| Aspek | REVIEW_ENABLED=false (default) | REVIEW_ENABLED=true |
+|---|---|---|
+| Hasil validasi tanpa MAJOR | APPROVED sumber AI, label "Lolos pemeriksaan" | PENDING_REVIEW (BR-02, BR-03) |
+| Hasil validasi dengan MAJOR | RETURNED sumber AI (BR-01) | RETURNED sumber AI (BR-01) |
+| Finding MINOR atau perlu dicek manual | Ditampilkan sebagai catatan, tidak menahan laporan | Diteruskan ke reviewer |
+| Akun reviewer | Tidak dapat dipakai (dikeluarkan dari sesi) | Seperti PRD |
+| Halaman reviewer | 404 | Seperti PRD |
+
+Transisi tambahan pada mode ini: VALIDATING ke APPROVED (sistem), dan PENDING_REVIEW ke APPROVED (perintah `php artisan reports:approve-pending` untuk laporan yang tertinggal saat beralih mode). Keduanya tercatat di audit log.
+
 ---
 
 ## 17. Data Requirements

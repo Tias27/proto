@@ -79,6 +79,11 @@ class Report extends Model
             return 'Dikembalikan (sedang ditinjau reviewer)';
         }
 
+        // Mode tanpa reviewer: APPROVED oleh sistem disebut "Lolos pemeriksaan", bukan "Disetujui" (keputusan manusia).
+        if ($this->status === ReportStatus::Approved && $this->status_source === 'ai') {
+            return 'Lolos pemeriksaan';
+        }
+
         $label = $this->status->label();
         if ($this->status === ReportStatus::Returned && $this->status_source) {
             $label .= $this->status_source === 'ai' ? ' oleh AI' : ' oleh reviewer';
