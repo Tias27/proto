@@ -117,6 +117,10 @@
     @if ($imgs->isNotEmpty() && ! ($simple && $cls?->class?->value === 'PASS'))
         <div class="mt-5 flex flex-wrap gap-2">
             @foreach ($imgs as $img)
+                @if ($img->purged_at)
+                    <span class="grid h-24 w-40 place-items-center rounded-xl bg-ink-50 px-2 text-center text-xs text-ink-500 ring-1 ring-ink-200">Gambar {{ $img->image_ref }} sudah dihapus sesuai masa simpan</span>
+                    @continue
+                @endif
                 <button type="button" class="group relative h-24 w-40 overflow-hidden rounded-xl bg-white ring-1 ring-ink-200 hover:ring-brand-400"
                         data-zoom-src="{{ route('revisions.images.show', [$revision, $img, 'original']) }}" data-caption="Gambar {{ $img->image_ref }}, finding {{ $f->ordinal }}">
                     <img src="{{ route('revisions.images.show', [$revision, $img, 'original']) }}" alt="Gambar bukti {{ $img->image_ref }}" loading="lazy" class="h-full w-full object-contain">

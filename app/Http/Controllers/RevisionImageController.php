@@ -18,6 +18,7 @@ class RevisionImageController extends Controller
     {
         Gate::authorize('view', $revision->report);
         abort_unless($image->revision_id === $revision->id, 404);
+        abort_if($image->purged_at !== null, 404); // FR-RET-02: sudah dihapus sesuai masa simpan
 
         $key = $variant === 'sanitized' ? $image->sanitized_storage_key : $image->storage_key;
         $disk = Storage::disk(config('documents.disk'));

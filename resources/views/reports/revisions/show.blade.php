@@ -126,9 +126,13 @@
                 <ul class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     @foreach ($revision->images as $img)
                         <li class="overflow-hidden rounded-2xl bg-ink-50">
-                            <button type="button" class="block w-full bg-white" data-zoom-src="{{ route('revisions.images.show', [$revision, $img, 'original']) }}" data-caption="Gambar {{ $img->image_ref }}">
-                                <img src="{{ route('revisions.images.show', [$revision, $img, 'original']) }}" alt="Gambar bukti {{ $img->image_ref }}" loading="lazy" class="h-40 w-full object-contain">
-                            </button>
+                            @if ($img->purged_at)
+                                <p class="grid h-40 place-items-center bg-white px-4 text-center text-sm text-ink-500">Gambar sudah dihapus sesuai masa simpan.</p>
+                            @else
+                                <button type="button" class="block w-full bg-white" data-zoom-src="{{ route('revisions.images.show', [$revision, $img, 'original']) }}" data-caption="Gambar {{ $img->image_ref }}">
+                                    <img src="{{ route('revisions.images.show', [$revision, $img, 'original']) }}" alt="Gambar bukti {{ $img->image_ref }}" loading="lazy" class="h-40 w-full object-contain">
+                                </button>
+                            @endif
                             <div class="p-3 text-xs text-ink-600 space-y-1">
                                 <p class="font-bold text-ink-800">@if ($img->finding_id)<a href="#finding-{{ $img->finding_id }}" class="hover:text-brand-700">Finding {{ $ordinals[$img->finding_id] ?? '' }}</a>@else<span class="text-amber-800">Tidak terhubung ke finding</span>@endif</p>
                                 <p>{{ $img->width }}×{{ $img->height }} px @if ($img->page), halaman {{ $img->page }}@endif
@@ -137,7 +141,7 @@
                                 <p @class(['text-amber-800 font-semibold' => $img->sensor_status === 'skipped'])>
                                     {{ $img->sensorLabel() }}@if ($img->sensor_status === 'redacted') ({{ $img->redacted_boxes }} area)@endif.
                                     @if ($img->sensor_note){{ ucfirst($img->sensor_note) }}.@endif
-                                    @if ($img->sanitized_storage_key)
+                                    @if ($img->sanitized_storage_key && ! $img->purged_at)
                                         <a href="{{ route('revisions.images.show', [$revision, $img, 'sanitized']) }}" target="_blank" rel="noopener" class="link">Lihat versi sensor</a>
                                     @endif
                                 </p>

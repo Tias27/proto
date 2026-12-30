@@ -62,7 +62,7 @@ class RevisionController extends Controller
             'findings' => fn ($q) => $q->orderBy('ordinal')->select(['id', 'revision_id', 'ordinal', 'ref', 'title', 'description', 'cvss_score_raw', 'cvss_score',
                 'cvss_vector', 'severity', 'affected_resources', 'standards', 'recommendation', 'evidence_text', 'risk', 'template_match', 'warnings']),
             'latestCompletedRun',
-            'images' => fn ($q) => $q->orderBy('order_no')->select(['id', 'revision_id', 'finding_id', 'image_ref', 'mime', 'width', 'height', 'page', 'order_no', 'ocr_confidence', 'link_confidence', 'field_key', 'sensor_status', 'redacted_boxes', 'sensor_note', 'sanitized_storage_key'])]);
+            'images' => fn ($q) => $q->orderBy('order_no')->select(['id', 'revision_id', 'finding_id', 'image_ref', 'mime', 'width', 'height', 'page', 'order_no', 'ocr_confidence', 'link_confidence', 'field_key', 'sensor_status', 'redacted_boxes', 'sensor_note', 'sanitized_storage_key', 'purged_at'])]);
         $summary = RunSummary::forRuns([$revision->latestCompletedRun?->id])[$revision->latestCompletedRun?->id ?? 0] ?? null;
         $result = $revision->latestCompletedRun ? new ValidationResultView($revision->latestCompletedRun, $revision) : null;
 

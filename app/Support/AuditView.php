@@ -25,6 +25,7 @@ class AuditView
         'kb.version_ready' => 'Versi KB siap', 'kb.version_activated' => 'Versi KB diaktifkan', 'kb.ingest_failed' => 'Pemrosesan KB gagal',
         'kb.reembedded' => 'Embedding KB dibuat ulang',
         'rule.updated' => 'Aturan diubah', 'template.created' => 'Template dibuat', 'template.activated' => 'Template diaktifkan',
+        'retention.file_purged' => 'File laporan dihapus (masa simpan)', 'retention.images_purged' => 'Gambar dihapus (masa simpan)',
         'ai.probed' => 'Uji endpoint AI', 'system.tools_checked' => 'Alat sistem diperiksa',
     ];
 
