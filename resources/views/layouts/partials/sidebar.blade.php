@@ -1,25 +1,22 @@
-<div class="flex h-16 items-center gap-2 px-5 border-b border-slate-200">
-    <x-icon name="shield" class="h-7 w-7 text-indigo-600" />
+{{-- Menu per role (DESIGN 18). $merge: item aktif menyatu dengan lembar kerja (desktop). --}}
+<div class="flex h-16 items-center gap-2.5 px-6 text-white">
+    <span class="grid h-9 w-9 place-items-center rounded-full bg-white/15"><x-icon name="shield" class="h-5 w-5" /></span>
     <div class="leading-tight">
-        <p class="text-sm font-semibold text-slate-900">Validasi Laporan</p>
-        <p class="text-xs text-slate-600">Penetration Testing</p>
+        <p class="text-[15px] font-extrabold">Validasi Laporan</p>
+        <p class="text-xs text-brand-100">Penetration testing</p>
     </div>
 </div>
-<nav class="flex-1 overflow-y-auto px-3 py-4 space-y-1" aria-label="Menu utama">
+<nav class="flex-1 overflow-y-auto py-5 space-y-1.5 {{ $merge ? 'nav-merge pl-4' : 'px-4' }}" aria-label="Menu utama">
     @foreach ($menu as $item)
         @php $active = request()->routeIs(...explode('|', $item['active'])); @endphp
-        <a href="{{ route($item['route']) }}"
-           class="flex items-center gap-3 rounded-md px-3 min-h-[44px] text-sm font-medium {{ $active ? 'bg-indigo-50 text-indigo-700' : 'text-slate-700 hover:bg-slate-100' }}"
-           @if ($active) aria-current="page" @endif>
+        <a href="{{ route($item['route']) }}" class="nav-item" @if ($active) aria-current="page" @endif>
             <x-icon :name="$item['icon']" class="h-5 w-5 shrink-0" />{{ $item['label'] }}
         </a>
     @endforeach
 </nav>
-<div class="border-t border-slate-200 p-4">
-    <p class="text-sm font-medium text-slate-900 truncate">{{ auth()->user()->name }}</p>
-    <p class="text-xs text-slate-600 truncate">{{ auth()->user()->role->label() }} · {{ auth()->user()->email }}</p>
-    <form method="POST" action="{{ route('logout') }}" class="mt-3">
+<div class="p-4">
+    <form method="POST" action="{{ route('logout') }}">
         @csrf
-        <button type="submit" class="btn-secondary w-full"><x-icon name="logout" class="h-4 w-4" />Keluar</button>
+        <button type="submit" class="nav-item w-full"><x-icon name="logout" class="h-5 w-5" />Keluar</button>
     </form>
 </div>

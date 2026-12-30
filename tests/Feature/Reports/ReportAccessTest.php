@@ -130,7 +130,7 @@ class ReportAccessTest extends TestCase
         $queued = $this->makeReport($this->owner, ReportStatus::Queued, ['project_name' => 'Masih Diproses']);
 
         $this->actingAs($reviewer)->get('/review')->assertOk()
-            ->assertSee('Antre Satu')->assertSee('Kembali AI')->assertSee('Dikembalikan AI')
+            ->assertSee('Antre Satu')->assertSee('Kembali AI')->assertSee('Dikembalikan oleh AI')
             ->assertDontSee('Kembali Reviewer')->assertDontSee('Masih Diproses');
         $this->actingAs($reviewer)->get('/review?status=RETURNED')->assertSee('Kembali AI')->assertDontSee('Antre Satu')->assertDontSee('Kembali Reviewer');
 

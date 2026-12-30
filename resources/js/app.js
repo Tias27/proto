@@ -14,7 +14,9 @@ onReady(() => {
         btn.addEventListener('click', () => {
             const target = document.querySelector(btn.dataset.toggle);
             if (!target) return;
-            const hidden = target.toggleAttribute('hidden');
+            // data-toggle-class: sembunyikan lewat kelas (mis. hanya di mobile), selain itu atribut hidden.
+            const cls = btn.dataset.toggleClass;
+            const hidden = cls ? target.classList.toggle(cls) : target.toggleAttribute('hidden');
             btn.setAttribute('aria-expanded', String(!hidden));
         });
     });
@@ -62,8 +64,8 @@ onReady(() => {
             buttons.forEach((b) => {
                 const on = b.dataset.tab === name;
                 b.setAttribute('aria-selected', String(on));
-                b.classList.toggle('border-indigo-600', on);
-                b.classList.toggle('text-indigo-700', on);
+                b.classList.toggle('border-brand-600', on);
+                b.classList.toggle('text-brand-700', on);
                 b.classList.toggle('border-transparent', !on);
             });
             panels.forEach((p) => p.classList.toggle('max-xl:hidden', p.dataset.tabPanel !== name));

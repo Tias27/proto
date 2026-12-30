@@ -1,5 +1,5 @@
-<h2 class="text-base font-semibold">Ganti kata sandi</h2>
-<p class="mt-1 text-sm text-slate-600">Minimal 10 karakter, berisi huruf besar, huruf kecil, dan angka.</p>
+<h2 class="text-base font-extrabold">Ganti kata sandi</h2>
+<p class="mt-1 text-sm text-ink-600">Minimal 10 karakter, berisi huruf besar, huruf kecil, dan angka.</p>
 <form method="post" action="{{ route('password.update') }}" class="mt-4 space-y-4">
     @csrf
     @method('put')

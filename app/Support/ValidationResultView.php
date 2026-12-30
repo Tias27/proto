@@ -4,12 +4,14 @@ namespace App\Support;
 
 use App\Enums\CheckStatus;
 use App\Enums\EvidenceStatus;
+use App\Enums\FindingClass;
 use App\Models\FindingCheck;
 use App\Models\FindingClassification;
 use App\Models\KbChunk;
 use App\Models\ReportRevision;
 use App\Models\ValidationRun;
 use App\Services\Sanitization\TokenVault;
+use App\Services\Validation\RuleEngine;
 use Illuminate\Support\Collection;
 
 /**
@@ -25,9 +27,9 @@ class ValidationResultView
         'severity_cvss' => 'Severity dan CVSS',
         'references' => 'Standar dan referensi',
         'evidence' => 'Bukti',
-        'cvss_deterministic' => 'Hitung ulang CVSS (sistem)',
-        'required_fields' => 'Field wajib (sistem)',
-        'standards_format' => 'Format standar (sistem)',
+        'cvss_deterministic' => 'Skor CVSS dihitung ulang',
+        'required_fields' => 'Kelengkapan field',
+        'standards_format' => 'Format standar',
     ];
 
     public const AI_CATEGORIES = ['name', 'description', 'severity_cvss', 'references', 'evidence'];
@@ -62,6 +64,56 @@ class ValidationResultView
         return $this->vault->restore($value);
     }
 
+    /**
+     * Alasan untuk dibaca pengguna: token dikembalikan, awalan baku "referensi tidak ditemukan" dari AI dibuang
+     * (ditampilkan sebagai penanda terpisah), dan kode requirement tidak ditampilkan.
+     */
+    public function reason(?string $value): string
+    {
+        $text = $this->text($value);
+        $text = preg_replace('~^\s*(berdasarkan isi finding,?\s*)?referensi( kb)? tidak ditemukan[^.]*\.\s*~iu', '', $text) ?? $text;
+        $text = preg_replace('~\s*\((?:FR|AIV|BR|SEC|DOC|ERR|NFR|RAG)-[A-Z0-9-]+(?:[,;] ?(?:FR|AIV|BR|SEC|DOC|ERR|NFR|RAG)-[A-Z0-9-]+)*\)~u', '', $text) ?? $text;
+
+        return mb_strtoupper(mb_substr($text, 0, 1)).mb_substr($text, 1);
+    }
+
+    /** Pemeriksaan yang dianggap bermasalah (tidak sesuai, belum dapat dinilai, atau perlu review). */
+    public static function isIssue(FindingCheck $c): bool
+    {
+        return ! in_array($c->status, ['sesuai', 'EV-SUPPORTS'], true) || $c->needs_human_review || $c->issues;
+    }
+
+    /** Tingkat penanda: major, minor, atau review, dihitung dari snapshot aturan run ini. */
+    public function level(FindingCheck $c): string
+    {
+        $class = RuleEngine::classify((array) $this->run->rules_snapshot, (array) $c->issues, false)['class'];
+
+        return match ($class) {
+            FindingClass::Major => 'major',
+            FindingClass::Minor => 'minor',
+            default => 'review',
+        };
+    }
+
+    /**
+     * Pemeriksaan satu finding dibagi menjadi masalah (urut major, minor, review) dan yang sesuai.
+     * Untuk severity/CVSS yang hasilnya diambil dari sistem, baris hitung ulang tidak diulang sebagai masalah kedua.
+     *
+     * @return array{0: list<FindingCheck>, 1: list<FindingCheck>}
+     */
+    public function split(int $findingId): array
+    {
+        $checks = collect(self::CATEGORY_LABELS)->keys()->map(fn ($k) => $this->checks[$findingId][$k] ?? null)->filter();
+        $overridden = ($checks->firstWhere('category', 'severity_cvss')?->details['overridden_by'] ?? null) === 'cvss_deterministic';
+        $issues = $checks->filter(fn ($c) => self::isIssue($c) && ! ($overridden && $c->category === 'severity_cvss'));
+        $order = ['major' => 0, 'minor' => 1, 'review' => 2];
+
+        return [
+            $issues->sortBy(fn ($c) => $order[$this->level($c)])->values()->all(),
+            $checks->reject(fn ($c) => self::isIssue($c))->values()->all(),
+        ];
+    }
+
     public static function statusLabel(string $status): string
     {
         return CheckStatus::tryFrom($status)?->label() ?? EvidenceStatus::tryFrom($status)?->label() ?? $status;
@@ -73,7 +125,7 @@ class ValidationResultView
             'sesuai', 'EV-SUPPORTS' => 'text-emerald-700 bg-emerald-50 ring-emerald-200',
             'tidak_sesuai', 'EV-MISSING', 'EV-UNRELATED', 'EV-UNREADABLE' => 'text-red-700 bg-red-50 ring-red-200',
             'EV-PARTIAL', 'EV-UNCERTAIN' => 'text-amber-800 bg-amber-50 ring-amber-200',
-            default => 'text-slate-700 bg-slate-50 ring-slate-200',
+            default => 'text-ink-700 bg-ink-50 ring-ink-200',
         };
     }
 

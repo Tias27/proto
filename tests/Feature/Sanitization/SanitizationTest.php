@@ -217,6 +217,6 @@ class SanitizationTest extends TestCase
         $this->actingAs($this->owner)->get($url)->assertOk()->assertHeader('Content-Type', 'image/png');
         $this->actingAs(User::factory()->pentester()->create())->get($url)->assertNotFound();
         $this->actingAs($this->owner)->get("/reports/{$report->id}/revisions/{$image->revision_id}")
-            ->assertSee('lihat versi sensor')->assertSee('tidak menjamin seluruh data sensitif tertutup');
+            ->assertSee('Lihat versi sensor')->assertSee('tidak menjamin seluruh data sensitif tertutup');
     }
 }

@@ -9,5 +9,5 @@
         <span>{{ $cls->label() }}@if ($overridden) <span class="sr-only">(override reviewer)</span>@endif</span>
     </span>
 @else
-    <span {{ $attributes->merge(['class' => 'badge text-slate-600 bg-slate-50 ring-slate-200']) }}>Belum ada</span>
+    <span {{ $attributes->merge(['class' => 'badge text-ink-600 bg-ink-50 ring-ink-200']) }}>Belum ada</span>
 @endif

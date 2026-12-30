@@ -353,13 +353,14 @@ class ValidationPipelineTest extends TestCase
         $url = route('reports.revisions.show', [$report, $report->current_revision_id]);
 
         $this->actingAs($this->owner)->get($url)->assertOk()
-            ->assertSeeInOrder(['Nama finding', 'Deskripsi', 'Severity dan CVSS', 'Standar dan referensi', 'Bukti', 'Hitung ulang CVSS (sistem)'])
+            // Temuan bermasalah tampil lebih dulu, pemeriksaan yang sesuai dirangkum di bawahnya.
+            ->assertSeeInOrder(['Deskripsi', 'Tidak sesuai', 'pemeriksaan sesuai', 'Nama finding', 'Severity dan CVSS', 'Standar dan referensi', 'Bukti', 'Skor CVSS dihitung ulang'])
             ->assertSee('Deskripsi perlu menjelaskan dampak pada 10.20.30.40.')
             ->assertDontSee('[[IP_01]]')
             ->assertSee('Tambahkan penjelasan pada deskripsi.')
-            ->assertSee('Saran dari AI')
+            ->assertSee('Saran tambahan dari AI')
             ->assertSee('KB-REF-1')->assertSee('Nama finding wajib menyebut jenis kerentanan.')
-            ->assertSee('Indikator keyakinan AI: 80%')
+            ->assertSee('Keyakinan AI 80%')
             ->assertSee('Aturan v1 · validasi-v1')
             ->assertDontSee('fake-model');
 

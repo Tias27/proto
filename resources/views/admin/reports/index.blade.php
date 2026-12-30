@@ -16,7 +16,7 @@
             <x-empty-state :title="\App\Support\ReportFilters::active($filters) ? 'Tidak ada laporan yang cocok dengan filter.' : 'Belum ada laporan.'" />
         @else
             @include('reports.partials.list', ['reports' => $reports, 'summaries' => $summaries, 'showOwner' => true])
-            <div class="px-4 py-3 border-t border-slate-200">{{ $reports->links() }}</div>
+            @if ($reports->hasPages())<div class="px-5 py-3 border-t border-ink-100">{{ $reports->links() }}</div>@endif
         @endif
     </section>
 </x-app-layout>

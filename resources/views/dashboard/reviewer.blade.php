@@ -10,7 +10,7 @@
         <x-stat-card label="Klaim saya" :value="$mine" icon="user" />
     </div>
     <section class="card">
-        <h2 class="px-4 py-3 border-b border-slate-200 text-sm font-semibold">Antrean</h2>
+        <h2 class="px-5 pt-5 pb-3 text-base font-extrabold">Antrean</h2>
         @if ($queue->isEmpty())
             <x-empty-state title="Antrean kosong saat ini." icon="queue" />
         @else

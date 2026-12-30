@@ -15,10 +15,10 @@
         @if ($profile->is_dummy)
             <x-warning-banner title="Profil DUMMY">Disusun dari format finding contoh, bukan standar perusahaan. Ganti setelah laporan contoh asli tersedia.</x-warning-banner>
         @endif
-        <p class="text-sm text-slate-600">Dipakai oleh {{ $usage }} hasil ekstraksi.</p>
-        <section class="card p-4">
-            <h2 class="text-sm font-semibold mb-2">Konfigurasi</h2>
-            <pre class="overflow-x-auto rounded bg-slate-50 p-3 text-xs ring-1 ring-slate-200">{{ $json }}</pre>
+        <p class="text-sm text-ink-600">Dipakai oleh {{ $usage }} hasil ekstraksi.</p>
+        <section class="card p-5">
+            <h2 class="text-base font-extrabold mb-2">Konfigurasi</h2>
+            <pre class="overflow-x-auto rounded bg-ink-50 p-3 text-xs ring-1 ring-ink-200">{{ $json }}</pre>
         </section>
     </div>
 </x-app-layout>

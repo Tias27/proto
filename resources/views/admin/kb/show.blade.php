@@ -20,34 +20,34 @@
             <x-warning-banner type="info" title="Dokumen nonaktif">Chunk dokumen ini tidak dipakai pada validasi baru. Unggah versi baru untuk mengaktifkannya kembali.</x-warning-banner>
         @endunless
         @if ($processing)
-            <p class="text-sm text-slate-600" role="status"><x-icon name="spinner" class="inline h-4 w-4 animate-spin" /> Versi baru sedang diproses. Halaman ini diperbarui otomatis.</p>
+            <p class="text-sm text-ink-600" role="status"><x-icon name="spinner" class="inline h-4 w-4 animate-spin" /> Versi baru sedang diproses. Halaman ini diperbarui otomatis.</p>
         @endif
 
         <section class="card">
-            <h2 class="px-4 py-3 border-b border-slate-200 text-sm font-semibold">Riwayat versi</h2>
+            <h2 class="px-5 pt-5 pb-3 text-base font-extrabold">Riwayat versi</h2>
             <div class="table-wrap">
                 <table class="table">
                     <thead><tr>
                         <th scope="col">Versi</th><th scope="col">Status</th><th scope="col">File</th><th scope="col">Chunk</th>
                         <th scope="col">Embedding</th><th scope="col">Diunggah</th><th scope="col"><span class="sr-only">Aksi</span></th>
                     </tr></thead>
-                    <tbody class="divide-y divide-slate-100 bg-white">
+                    <tbody class="divide-y divide-ink-100 bg-white">
                     @foreach ($versions as $v)
-                        <tr @class(['bg-slate-50' => $selected?->id === $v->id])>
+                        <tr @class(['bg-ink-50' => $selected?->id === $v->id])>
                             <td class="tabular-nums font-medium">v{{ $v->version_no }}</td>
                             <td>
-                                <span @class(['font-medium', 'text-emerald-800' => $v->status === 'active', 'text-amber-800' => $v->status === 'failed', 'text-slate-600' => ! in_array($v->status, ['active', 'failed'], true)])>{{ $v->statusLabel() }}</span>
+                                <span @class(['font-medium', 'text-emerald-800' => $v->status === 'active', 'text-amber-800' => $v->status === 'failed', 'text-ink-600' => ! in_array($v->status, ['active', 'failed'], true)])>{{ $v->statusLabel() }}</span>
                                 @if ($v->error_message)<span class="block text-xs text-amber-800">{{ $v->error_message }}</span>@endif
                             </td>
-                            <td class="break-all text-xs">{{ $v->original_name }}<span class="block text-slate-500">{{ \App\Support\Display::bytes($v->size) }} · SHA-256 {{ substr($v->sha256, 0, 12) }}…</span></td>
+                            <td class="break-all text-xs">{{ $v->original_name }}<span class="block text-ink-500">{{ \App\Support\Display::bytes($v->size) }} · SHA-256 {{ substr($v->sha256, 0, 12) }}…</span></td>
                             <td class="tabular-nums">{{ $v->chunk_count }}</td>
                             <td>
                                 <span @class(['text-amber-800 font-medium' => in_array($v->embedding_status, ['partial', 'failed'], true)])>{{ $v->embeddingLabel() }}</span>
                                 @if (in_array($v->embedding_status, ['complete', 'partial', 'failed'], true))
-                                    <span class="block text-xs text-slate-500">{{ $v->embedded_count }}/{{ $v->chunk_count }} · {{ $v->embedding_model }}</span>
+                                    <span class="block text-xs text-ink-500">{{ $v->embedded_count }}/{{ $v->chunk_count }} · {{ $v->embedding_model }}</span>
                                 @endif
                             </td>
-                            <td class="whitespace-nowrap">@dt($v->created_at)<span class="block text-xs text-slate-500">{{ $v->uploader?->name ?? '-' }}</span></td>
+                            <td class="whitespace-nowrap">@dt($v->created_at)<span class="block text-xs text-ink-500">{{ $v->uploader?->name ?? '-' }}</span></td>
                             <td class="text-right">
                                 @if ($v->chunk_count > 0)
                                     <a href="{{ route('admin.kb.documents.show', [$document, 'version' => $v->id]) }}#chunks" class="btn-secondary btn-sm">Lihat chunk</a>
@@ -62,29 +62,29 @@
 
         @if ($selected)
             <section class="card" id="chunks">
-                <div class="px-4 py-3 border-b border-slate-200">
-                    <h2 class="text-sm font-semibold">Chunk versi {{ $selected->version_no }}</h2>
-                    <p class="text-xs text-slate-600">{{ $selected->chunk_count }} chunk, dipecah per heading (maksimal {{ config('ai.rag.chunk_size') }} karakter, overlap {{ config('ai.rag.chunk_overlap') }}).</p>
+                <div class="px-4 py-3 border-b border-ink-200">
+                    <h2 class="text-base font-extrabold">Chunk versi {{ $selected->version_no }}</h2>
+                    <p class="text-xs text-ink-600">{{ $selected->chunk_count }} chunk, dipecah per heading (maksimal {{ config('ai.rag.chunk_size') }} karakter, overlap {{ config('ai.rag.chunk_overlap') }}).</p>
                 </div>
                 @if ($chunks->isEmpty())
                     <x-empty-state title="Versi ini belum memiliki chunk." :description="$selected->status === 'processing' ? 'Pemrosesan belum selesai.' : null" icon="document" />
                 @else
-                    <ul class="divide-y divide-slate-100">
+                    <ul class="divide-y divide-ink-100">
                         @foreach ($chunks as $c)
                             <li class="px-4 py-3 text-sm">
-                                <p class="text-xs text-slate-600">
+                                <p class="text-xs text-ink-600">
                                     #{{ $c->ordinal }} · {{ $c->heading_path ?: '(tanpa heading)' }}@if ($c->page) · halaman {{ $c->page }}@endif
                                     · {{ $c->char_count }} karakter
                                     @if ($c->embedding_status === 'failed') · <span class="text-amber-800 font-medium">embedding gagal</span>@endif
                                 </p>
                                 <details class="mt-1">
                                     <summary class="cursor-pointer break-words">{{ \Illuminate\Support\Str::limit($c->body, 220) }}</summary>
-                                    <pre class="mt-2 whitespace-pre-wrap break-words rounded bg-slate-50 p-3 text-xs font-sans">{{ $c->body }}</pre>
+                                    <pre class="mt-2 whitespace-pre-wrap break-words rounded bg-ink-50 p-3 text-xs font-sans">{{ $c->body }}</pre>
                                 </details>
                             </li>
                         @endforeach
                     </ul>
-                    <div class="p-4">{{ $chunks->fragment('chunks')->links() }}</div>
+                    @if ($chunks->hasPages())<div class="px-5 py-3 border-t border-ink-100">{{ $chunks->fragment('chunks')->links() }}</div>@endif
                 @endif
             </section>
         @endif
@@ -94,9 +94,9 @@
         <dialog id="dlg-new-version" class="modal" @if ($errors->newVersion->any()) data-autoopen @endif>
             <form method="POST" action="{{ route('admin.kb.versions.store', $document) }}" enctype="multipart/form-data" class="p-6 space-y-4">
                 @csrf
-                <h2 class="text-base font-semibold">Unggah versi baru</h2>
+                <h2 class="text-base font-extrabold">Unggah versi baru</h2>
                 {{-- FR-KB-04: keterangan wajib di dialog unggah (DESIGN 19.10) --}}
-                <p class="text-sm text-slate-600">Versi baru dipakai untuk validasi berikutnya setelah selesai diproses. Hasil validasi yang sudah selesai tetap menunjuk versi lama dan tidak berubah. Versi lama tetap tersimpan.</p>
+                <p class="text-sm text-ink-600">Versi baru dipakai untuk validasi berikutnya setelah selesai diproses. Hasil validasi yang sudah selesai tetap menunjuk versi lama dan tidak berubah. Versi lama tetap tersimpan.</p>
                 <div><label class="label" for="v-file">File (PDF, DOCX, atau TXT)</label><input id="v-file" name="file" type="file" class="input" accept=".pdf,.docx,.txt" required>
                     <x-input-error :messages="$errors->newVersion->get('file')" /></div>
                 <div><label class="label" for="v-date">Tanggal berlaku baru (opsional)</label><input id="v-date" name="effective_date" type="date" class="input" value="{{ old('effective_date') }}">

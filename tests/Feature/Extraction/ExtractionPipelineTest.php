@@ -105,7 +105,7 @@ class ExtractionPipelineTest extends TestCase
         $this->assertSame(1, $revision->findings()->whereNull('endpoint')->count());
 
         $this->actingAs($this->owner)->get("/reports/{$report->id}/revisions/{$revision->id}")
-            ->assertOk()->assertSee('Sebagian finding tidak cocok dengan template')->assertSee('tidak cocok dengan template');
+            ->assertOk()->assertSee('finding tidak cocok dengan template')->assertSee('Tidak cocok dengan template.');
         $this->actingAs($this->owner)->get("/reports/{$report->id}")->assertSee('1 tidak cocok template');
     }
 

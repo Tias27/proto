@@ -32,8 +32,8 @@ enum ReportStatus: string
     public function badgeClasses(): string
     {
         return match ($this) {
-            self::Queued, self::Extracting, self::Validating => 'text-slate-700 bg-slate-100 ring-slate-300',
-            self::Failed => 'text-slate-800 bg-slate-200 ring-slate-400',
+            self::Queued, self::Extracting, self::Validating => 'text-ink-700 bg-ink-100 ring-ink-300',
+            self::Failed => 'text-ink-800 bg-ink-200 ring-ink-400',
             self::Returned => 'text-red-700 bg-red-50 ring-red-200',
             self::PendingReview => 'text-sky-800 bg-sky-50 ring-sky-200',
             self::InReview => 'text-indigo-700 bg-indigo-50 ring-indigo-200',

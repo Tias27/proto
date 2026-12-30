@@ -56,8 +56,8 @@ export function initUpload() {
         input?.addEventListener('change', showFile);
 
         if (zone) {
-            ['dragenter', 'dragover'].forEach((ev) => zone.addEventListener(ev, (e) => { e.preventDefault(); zone.classList.add('ring-2', 'ring-indigo-500'); }));
-            ['dragleave', 'drop'].forEach((ev) => zone.addEventListener(ev, (e) => { e.preventDefault(); zone.classList.remove('ring-2', 'ring-indigo-500'); }));
+            ['dragenter', 'dragover'].forEach((ev) => zone.addEventListener(ev, (e) => { e.preventDefault(); zone.classList.add('ring-2', 'ring-brand-500'); }));
+            ['dragleave', 'drop'].forEach((ev) => zone.addEventListener(ev, (e) => { e.preventDefault(); zone.classList.remove('ring-2', 'ring-brand-500'); }));
             zone.addEventListener('drop', (e) => {
                 if (e.dataTransfer?.files?.length) { input.files = e.dataTransfer.files; showFile(); }
             });

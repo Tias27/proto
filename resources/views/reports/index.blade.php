@@ -17,7 +17,7 @@
             @endif
         @else
             @include('reports.partials.list', ['reports' => $reports, 'summaries' => $summaries])
-            <div class="px-4 py-3 border-t border-slate-200">{{ $reports->links() }}</div>
+            @if ($reports->hasPages())<div class="px-5 py-3 border-t border-ink-100">{{ $reports->links() }}</div>@endif
         @endif
     </section>
 </x-app-layout>

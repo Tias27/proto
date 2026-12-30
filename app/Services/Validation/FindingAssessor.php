@@ -145,7 +145,7 @@ class FindingAssessor
         $review = $ai->needsHumanReview;
         if ($status === 'EV-SUPPORTS' && $imageCount > 0 && $evidenceText === '') {
             $status = 'EV-PARTIAL';
-            $reason = 'Gambar tanpa penjelasan tidak membuat finding terbukti (BR-11). '.$reason;
+            $reason = 'Gambar tanpa penjelasan belum membuktikan finding. '.$reason;
             $details['ai_status'] = 'EV-SUPPORTS';
             $reasons[] = 'Bukti hanya berupa gambar tanpa penjelasan.';
             $review = true;

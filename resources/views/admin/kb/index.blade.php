@@ -21,11 +21,11 @@
             </x-warning-banner>
         @endif
         @if ($processing)
-            <p class="text-sm text-slate-600" role="status"><x-icon name="spinner" class="inline h-4 w-4 animate-spin" /> Ada dokumen yang sedang diproses. Halaman ini diperbarui otomatis.</p>
+            <p class="text-sm text-ink-600" role="status"><x-icon name="spinner" class="inline h-4 w-4 animate-spin" /> Ada dokumen yang sedang diproses. Halaman ini diperbarui otomatis.</p>
         @endif
 
         <section class="card">
-            <h2 class="px-4 py-3 border-b border-slate-200 text-sm font-semibold">Dokumen ({{ count($activeSet) }} aktif dari {{ $documents->count() }})</h2>
+            <h2 class="px-5 pt-5 pb-3 text-base font-extrabold">Dokumen ({{ count($activeSet) }} aktif dari {{ $documents->count() }})</h2>
             @if ($documents->isEmpty())
                 <x-empty-state title="Belum ada dokumen standar." description="Unggah dokumen PDF, DOCX, atau TXT untuk mengaktifkan knowledge base." icon="book" />
             @else
@@ -35,14 +35,14 @@
                             <th scope="col">Dokumen</th><th scope="col">Kategori</th><th scope="col">Berlaku</th><th scope="col">Versi aktif</th>
                             <th scope="col">Chunk</th><th scope="col">Embedding</th><th scope="col">Versi terbaru</th><th scope="col"><span class="sr-only">Aksi</span></th>
                         </tr></thead>
-                        <tbody class="divide-y divide-slate-100 bg-white">
+                        <tbody class="divide-y divide-ink-100 bg-white">
                         @foreach ($documents as $d)
                             @php $active = $d->activeVersion; $latest = $d->latestVersion; @endphp
                             <tr>
                                 <td class="font-medium break-words">
                                     <a href="{{ route('admin.kb.documents.show', $d) }}" class="hover:underline">{{ $d->title }}</a>
                                     @if ($d->is_dummy)<span class="ml-1 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-semibold text-amber-900">DUMMY</span>@endif
-                                    @unless ($d->is_active)<span class="ml-1 rounded bg-slate-200 px-1.5 py-0.5 text-xs font-semibold text-slate-700">NONAKTIF</span>@endunless
+                                    @unless ($d->is_active)<span class="ml-1 rounded bg-ink-200 px-1.5 py-0.5 text-xs font-semibold text-ink-700">NONAKTIF</span>@endunless
                                 </td>
                                 <td>{{ $d->categoryLabel() }}</td>
                                 <td class="whitespace-nowrap">{{ $d->effective_date->format('d M Y') }}</td>
@@ -73,8 +73,8 @@
         <dialog id="dlg-create-doc" class="modal" @if ($errors->createDocument->any()) data-autoopen @endif>
             <form method="POST" action="{{ route('admin.kb.documents.store') }}" enctype="multipart/form-data" class="p-6 space-y-4">
                 @csrf
-                <h2 class="text-base font-semibold">Unggah dokumen standar</h2>
-                <p class="text-sm text-slate-600">PDF, DOCX, atau TXT, maksimal {{ config('documents.max_upload_mb') }} MB. Dokumen diproses di background lalu langsung aktif. Hasil validasi yang sudah selesai tidak berubah.</p>
+                <h2 class="text-base font-extrabold">Unggah dokumen standar</h2>
+                <p class="text-sm text-ink-600">PDF, DOCX, atau TXT, maksimal {{ config('documents.max_upload_mb') }} MB. Dokumen diproses di background lalu langsung aktif. Hasil validasi yang sudah selesai tidak berubah.</p>
                 <div><label class="label" for="kb-title">Judul</label><input id="kb-title" name="title" class="input" maxlength="255" value="{{ old('title') }}" required>
                     <x-input-error :messages="$errors->createDocument->get('title')" /></div>
                 <div class="grid gap-3 sm:grid-cols-2">
@@ -87,7 +87,7 @@
                 </div>
                 <div><label class="label" for="kb-file">File</label><input id="kb-file" name="file" type="file" class="input" accept=".pdf,.docx,.txt" required>
                     <x-input-error :messages="$errors->createDocument->get('file')" /></div>
-                <label class="inline-flex items-center gap-2 text-sm"><input type="hidden" name="is_dummy" value="0"><input type="checkbox" name="is_dummy" value="1" class="rounded border-slate-300" @checked(old('is_dummy'))> Tandai sebagai DUMMY (bukan standar perusahaan)</label>
+                <label class="inline-flex items-center gap-2 text-sm"><input type="hidden" name="is_dummy" value="0"><input type="checkbox" name="is_dummy" value="1" class="rounded border-ink-300" @checked(old('is_dummy'))> Tandai sebagai DUMMY (bukan standar perusahaan)</label>
                 <div class="flex justify-end gap-2 pt-2">
                     <button type="button" class="btn-secondary" data-dialog-close>Batal</button>
                     <button type="submit" class="btn-primary">Unggah</button>
