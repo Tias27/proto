@@ -52,13 +52,34 @@
                         </div>
                         <p class="mt-1 text-[15px] leading-relaxed text-ink-800 break-words">{{ $reason }}</p>
 
-                        @if ($c->category === 'cvss_deterministic' && isset($c->details['computed_score']))
-                            {{-- AIV-07: skor hitung ulang berdampingan dengan skor laporan; skor laporan tidak diubah (BR-06) --}}
-                            <p class="mt-2 inline-flex items-center gap-3 rounded-2xl bg-ink-50 px-4 py-2 text-sm">
-                                <span>{{ $simple ? 'Di laporan' : 'Tertulis' }} <strong class="text-lg font-extrabold tabular-nums">{{ $c->details['reported_score'] ?? '-' }}</strong></span>
-                                <x-icon name="compare" class="h-4 w-4 text-ink-400" />
-                                <span>{{ $simple ? 'Hitung ulang' : 'Dari vector' }} <strong class="text-lg font-extrabold tabular-nums">{{ $c->details['computed_score'] }}</strong></span>
-                            </p>
+                        @if ($c->category === 'cvss_deterministic')
+                            @php
+                                $cd = (array) $c->details;
+                                $hasComputed = isset($cd['computed_score']);
+                                $scoreOk = $hasComputed && (float) ($cd['reported_score'] ?? -1) === (float) $cd['computed_score'];
+                                $sevWrong = in_array('SEVERITY_BAND_MISMATCH', (array) $c->issues, true) && ! empty($cd['band_severity']);
+                            @endphp
+                            <div class="mt-2 flex flex-wrap gap-2">
+                                @if ($hasComputed)
+                                    {{-- AIV-07: skor hitung ulang berdampingan dengan skor laporan; skor laporan tidak diubah (BR-06) --}}
+                                    <p class="inline-flex items-center gap-3 rounded-2xl bg-ink-50 px-4 py-2 text-sm">
+                                        <span>{{ $simple ? 'Skor di laporan' : 'Skor tertulis' }} <strong class="text-lg font-extrabold tabular-nums">{{ $cd['reported_score'] ?? '-' }}</strong></span>
+                                        <x-icon name="compare" class="h-4 w-4 text-ink-400" />
+                                        <span>{{ $simple ? 'Hitung ulang dari vector' : 'Dari vector' }} <strong class="text-lg font-extrabold tabular-nums">{{ $cd['computed_score'] }}</strong></span>
+                                        @if ($scoreOk)
+                                            <span class="inline-flex items-center gap-1 font-medium text-emerald-700"><x-icon name="check" class="h-4 w-4" />Skor sudah benar</span>
+                                        @endif
+                                    </p>
+                                @endif
+                                @if ($sevWrong)
+                                    {{-- AIV-08: yang salah adalah label severity, bukan skornya --}}
+                                    <p class="inline-flex items-center gap-3 rounded-2xl bg-red-50 px-4 py-2 text-sm text-red-900">
+                                        <span>{{ $simple ? 'Tingkat di laporan' : 'Severity tertulis' }} <strong class="text-lg font-extrabold">{{ ($simple ? Ui::severity($cd['reported_severity'] ?? null) : ($cd['reported_severity'] ?? null)) ?? '-' }}</strong></span>
+                                        <x-icon name="compare" class="h-4 w-4 text-red-400" />
+                                        <span>{{ $simple ? 'Seharusnya' : 'Band skor' }} <strong class="text-lg font-extrabold">{{ $simple ? Ui::severity($cd['band_severity']) : $cd['band_severity'] }}</strong></span>
+                                    </p>
+                                @endif
+                            </div>
                         @endif
 
                         @php $quotes = array_merge((array) $c->quotes, (array) ($c->details['image_quotes'] ?? [])); @endphp
