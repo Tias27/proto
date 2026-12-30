@@ -16,7 +16,8 @@ class ImageStore
     /** @var list<string> */
     private array $written = [];
 
-    public function __construct(private readonly int $revisionId) {}
+    /** @param int|string $scope ID revisi, atau nama folder sementara untuk ekstraksi KB */
+    public function __construct(private readonly int|string $scope) {}
 
     /**
      * Simpan isi gambar. Isi langsung dilepas dari memori oleh pemanggil.
@@ -33,7 +34,7 @@ class ImageStore
         };
         $size = @getimagesizefromstring($bytes) ?: null;
 
-        $key = "images/{$this->revisionId}/".Str::uuid().".{$ext}";
+        $key = "images/{$this->scope}/".Str::uuid().".{$ext}";
         Storage::disk(config('documents.disk'))->put($key, $bytes);
         $this->written[] = $key;
 

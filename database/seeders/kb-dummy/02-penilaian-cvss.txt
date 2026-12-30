@@ -1,0 +1,22 @@
+# Penilaian Severity dan CVSS (DUMMY)
+
+DOKUMEN DUMMY. Isi dokumen ini adalah contoh untuk pengujian sistem, bukan standar perusahaan. Skala rating diambil dari spesifikasi publik CVSS v3.1 (FIRST).
+
+## Skala rating kualitatif CVSS v3.1
+
+Skor CVSS dipetakan ke severity sebagai berikut:
+- None: 0.0
+- Low: 0.1 sampai 3.9
+- Medium: 4.0 sampai 6.9
+- High: 7.0 sampai 8.9
+- Critical: 9.0 sampai 10.0
+
+## Kesesuaian skor dan severity
+
+Severity yang ditulis pada finding harus sesuai dengan rentang skor CVSS di atas. Contoh: skor 7.5 harus ditulis sebagai High, bukan Medium.
+Skor ditulis dengan satu angka desimal, di antara 0.0 dan 10.0.
+
+## Vektor CVSS
+
+Bila vektor CVSS dicantumkan, vektor ditulis lengkap dengan awalan CVSS:3.1/, misalnya CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N.
+Skor yang tertulis harus sama dengan skor hasil perhitungan vektor tersebut.

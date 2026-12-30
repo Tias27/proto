@@ -11,6 +11,7 @@ class DatabaseSeeder extends Seeder
         $this->call([
             SamplingUserSeeder::class,
             TemplateProfileSeeder::class,
+            KbDummySeeder::class,
         ]);
     }
 }

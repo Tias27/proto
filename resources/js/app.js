@@ -92,6 +92,14 @@ onReady(() => {
     }
 
     // Flash sukses hilang otomatis; flash gagal tetap sampai ditutup (DESIGN 20).
+    // Muat ulang berkala selama ada pemrosesan di background: <div data-refresh-seconds="10">.
+    // Ditunda selama dialog terbuka agar isian formulir tidak hilang.
+    const refresh = document.querySelector('[data-refresh-seconds]');
+    if (refresh) {
+        const wait = Math.max(5, Number(refresh.dataset.refreshSeconds) || 10) * 1000;
+        const tick = () => (document.querySelector('dialog[open]') ? setTimeout(tick, wait) : window.location.reload());
+        setTimeout(tick, wait);
+    }
     document.querySelectorAll('[data-autohide]').forEach((el) => setTimeout(() => el.remove(), 5000));
     document.querySelectorAll('[data-dismiss]').forEach((btn) => btn.addEventListener('click', () => btn.closest('[data-dismissible]')?.remove()));
 

@@ -1,0 +1,27 @@
+# Struktur Finding (DUMMY)
+
+DOKUMEN DUMMY. Isi dokumen ini adalah contoh untuk pengujian sistem, bukan standar perusahaan. Urutan bagian disusun dari format contoh yang diberikan pengguna.
+
+## Urutan bagian finding
+
+Setiap finding ditulis dengan urutan bagian berikut:
+1. Nama Finding
+2. Deskripsi
+3. CVSS Score
+4. Sumber Daya Terpengaruh
+5. Standar
+6. Rekomendasi
+7. Bukti Temuan
+8. Risiko
+
+Bagian yang tidak ada atau urutannya berbeda dicatat sebagai kekurangan finding.
+
+## Sumber Daya Terpengaruh
+
+Untuk aplikasi web dan API, bagian Sumber Daya Terpengaruh wajib memuat base URL dan endpoint yang terdampak.
+Contoh penulisan: Base URL https://app.contoh.test, Endpoint POST /api/v1/login.
+Sumber daya tanpa base URL atau tanpa endpoint dianggap belum lengkap.
+
+## Kelengkapan bagian
+
+Setiap bagian harus berisi teks, bukan hanya judul bagian. Bagian Bukti Temuan boleh berisi gambar, tetapi gambar harus dilengkapi keterangan singkat.

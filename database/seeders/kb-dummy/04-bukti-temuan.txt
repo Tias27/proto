@@ -1,0 +1,17 @@
+# Bukti Temuan dan Screenshot (DUMMY)
+
+DOKUMEN DUMMY. Isi dokumen ini adalah contoh untuk pengujian sistem, bukan standar perusahaan.
+
+## Isi bukti
+
+Bukti temuan menunjukkan bahwa kerentanan benar-benar dapat dieksploitasi. Bukti dapat berupa screenshot, potongan request dan response HTTP, atau keluaran alat pengujian.
+Endpoint yang terlihat pada bukti harus sama dengan endpoint pada bagian Sumber Daya Terpengaruh.
+
+## Screenshot
+
+Setiap screenshot diberi keterangan singkat yang menjelaskan apa yang ditunjukkan.
+Screenshot harus terbaca. Gambar yang buram atau terpotong dianggap bukti yang kurang.
+
+## Data sensitif pada bukti
+
+Kata sandi, token sesi, API key, dan data pribadi pada bukti disamarkan sebelum laporan diserahkan.

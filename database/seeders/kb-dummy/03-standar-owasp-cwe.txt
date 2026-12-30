@@ -1,0 +1,40 @@
+# Standar dan Referensi: OWASP dan CWE (DUMMY)
+
+DOKUMEN DUMMY. Isi dokumen ini adalah contoh untuk pengujian sistem, bukan standar perusahaan. Nama kategori OWASP dan ID CWE diambil dari daftar publik.
+
+## Standar yang dipakai
+
+Bagian Standar pada finding hanya memuat referensi OWASP dan CWE. Referensi lain tidak dipakai pada contoh ini.
+Setiap finding mencantumkan minimal satu kategori OWASP dan satu ID CWE yang relevan dengan jenis kerentanan.
+
+## OWASP Top 10 2021
+
+- A01:2021 Broken Access Control
+- A02:2021 Cryptographic Failures
+- A03:2021 Injection
+- A04:2021 Insecure Design
+- A05:2021 Security Misconfiguration
+- A06:2021 Vulnerable and Outdated Components
+- A07:2021 Identification and Authentication Failures
+- A08:2021 Software and Data Integrity Failures
+- A09:2021 Security Logging and Monitoring Failures
+- A10:2021 Server-Side Request Forgery (SSRF)
+
+## Contoh ID CWE yang sering dipakai
+
+- CWE-79 Improper Neutralization of Input During Web Page Generation (Cross-site Scripting)
+- CWE-89 Improper Neutralization of Special Elements used in an SQL Command (SQL Injection)
+- CWE-22 Improper Limitation of a Pathname to a Restricted Directory (Path Traversal)
+- CWE-352 Cross-Site Request Forgery (CSRF)
+- CWE-287 Improper Authentication
+- CWE-639 Authorization Bypass Through User-Controlled Key (IDOR)
+- CWE-200 Exposure of Sensitive Information to an Unauthorized Actor
+- CWE-798 Use of Hard-coded Credentials
+- CWE-918 Server-Side Request Forgery (SSRF)
+- CWE-1004 Sensitive Cookie Without 'HttpOnly' Flag
+- CWE-614 Sensitive Cookie in HTTPS Session Without 'Secure' Attribute
+
+## Format penulisan
+
+Tulis kategori OWASP lengkap dengan kode dan tahun, misalnya A03:2021 Injection.
+Tulis CWE dengan awalan CWE- dan nomornya, misalnya CWE-89.

@@ -1,0 +1,16 @@
+# Deskripsi dan Rekomendasi Finding (DUMMY)
+
+DOKUMEN DUMMY. Isi dokumen ini adalah contoh untuk pengujian sistem, bukan standar perusahaan.
+
+## Deskripsi
+
+Deskripsi menjelaskan kerentanan yang ditemukan, lokasi kerentanan, dan cara kerentanan dapat dimanfaatkan.
+Deskripsi ditulis dalam kalimat lengkap dan tidak hanya menyalin judul finding.
+
+## Rekomendasi
+
+Rekomendasi menjelaskan langkah perbaikan yang dapat dilakukan pemilik sistem, misalnya validasi input di sisi server atau pemeriksaan otorisasi per objek.
+
+## Risiko
+
+Bagian Risiko menjelaskan dampak bila kerentanan dimanfaatkan, misalnya kebocoran data atau pengambilalihan akun.

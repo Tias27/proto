@@ -1,0 +1,13 @@
+# Penamaan Finding (DUMMY)
+
+DOKUMEN DUMMY. Isi dokumen ini adalah contoh untuk pengujian sistem, bukan standar perusahaan.
+
+## Aturan nama
+
+Nama finding menyebut jenis kerentanan dan lokasi atau fitur yang terdampak.
+Contoh: SQL Injection pada Parameter id di Endpoint Detail Produk.
+Hindari nama yang terlalu umum seperti Bug Keamanan atau Masalah Login.
+
+## Konsistensi
+
+Nama finding sejalan dengan isi deskripsi dan kategori standar yang dicantumkan.
