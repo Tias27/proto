@@ -13,7 +13,10 @@ return [
     |
     */
 
-    'name' => env('APP_NAME', 'Laravel'),
+    'name' => env('APP_NAME', 'DevQC'),
+
+    // Nama perusahaan pemilik aplikasi, tampil di sidebar dan halaman login.
+    'company' => env('APP_COMPANY', 'PT Secunity Mitra Teknolog'),
 
     /*
     |--------------------------------------------------------------------------

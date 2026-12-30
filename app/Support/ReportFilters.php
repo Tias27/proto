@@ -3,7 +3,6 @@
 namespace App\Support;
 
 use App\Enums\ReportStatus;
-use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -27,13 +26,8 @@ class ReportFilters
 
     public static function apply(Builder $query, array $filters): Builder
     {
-        $tz = config('app.display_timezone');
-
-        return $query
+        return DateRange::apply($query, $filters['from'] ?? null, $filters['to'] ?? null)
             ->when($filters['status'] ?? null, fn ($q, $s) => $q->where('status', $s))
-            // Rentang tanggal dibaca dalam zona waktu tampilan lalu dikonversi ke UTC (PRD 17.2).
-            ->when($filters['from'] ?? null, fn ($q, $d) => $q->where('created_at', '>=', CarbonImmutable::parse($d, $tz)->startOfDay()->utc()))
-            ->when($filters['to'] ?? null, fn ($q, $d) => $q->where('created_at', '<=', CarbonImmutable::parse($d, $tz)->endOfDay()->utc()))
             ->when($filters['q'] ?? null, function ($q, $s) {
                 $like = '%'.addcslashes($s, '%_\\').'%';
                 $q->where(fn ($w) => $w->where('project_name', 'like', $like)->orWhere('project_code', 'like', $like));

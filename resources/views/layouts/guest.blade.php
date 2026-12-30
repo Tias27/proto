@@ -14,7 +14,7 @@
         <div class="hero hidden flex-col justify-between p-7 lg:flex">
             <div class="flex items-center gap-2.5 text-[15px] font-semibold text-white">
                 <span class="grid h-8 w-8 place-items-center rounded-[9px] bg-white/10 text-glow"><x-icon name="shield" class="h-4 w-4" /></span>
-                Validasi Laporan
+                <span class="leading-tight">{{ config('app.name') }}<span class="block text-xs font-normal text-brand-200/80">{{ config('app.company') }}</span></span>
             </div>
             @php
                 $review = \App\Support\Ui::review();
@@ -46,7 +46,8 @@
 
         <div class="flex flex-col justify-center px-5 py-8 sm:px-10 sm:py-10">
             <div class="mb-7 flex items-center gap-2.5 text-[15px] font-semibold text-ink-950 lg:hidden">
-                <span class="v2-logo"><x-icon name="shield" class="h-4 w-4" /></span>Validasi Laporan
+                <span class="v2-logo"><x-icon name="shield" class="h-4 w-4" /></span>
+                <span class="leading-tight">{{ config('app.name') }}<span class="block text-xs font-normal text-ink-500">{{ config('app.company') }}</span></span>
             </div>
             {{ $slot }}
         </div>

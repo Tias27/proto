@@ -76,6 +76,8 @@ Route::middleware(['auth', 'active', 'password.fresh'])->group(function () {
         Route::get('/templates/{template}/export', [Admin\TemplateController::class, 'export'])->name('templates.export');
         Route::post('/templates/{template}/activate', [Admin\TemplateController::class, 'activate'])->name('templates.activate');
         Route::post('/templates/preview', [Admin\TemplateController::class, 'preview'])->name('templates.preview');
+        // FR-ADM-02: log aktivitas, hanya baca.
+        Route::get('/audit', [Admin\AuditLogController::class, 'index'])->name('audit.index');
         Route::get('/users', [Admin\UserController::class, 'index'])->name('users.index');
         Route::post('/users', [Admin\UserController::class, 'store'])->name('users.store');
         Route::patch('/users/{user}', [Admin\UserController::class, 'update'])->name('users.update');

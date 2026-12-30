@@ -1,7 +1,7 @@
 {{-- Sidebar UI v2: menu per role (DESIGN 18); jumlah laporan yang dikembalikan tampil di menu Laporan. --}}
 <div class="v2-brand">
     <span class="v2-logo"><x-icon name="shield" class="h-4 w-4" /></span>
-    <span>Validasi Laporan<span class="block text-xs font-normal text-ink-500">Penetration testing</span></span>
+    <span class="min-w-0">{{ config('app.name') }}<span class="block truncate text-xs font-normal text-ink-500" title="{{ config('app.company') }}">{{ config('app.company') }}</span></span>
 </div>
 <nav class="v2-nav" aria-label="Menu utama">
     @foreach ($menu as $item)
