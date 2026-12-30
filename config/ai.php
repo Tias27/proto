@@ -6,6 +6,8 @@ return [
     'api_key' => env('AI_API_KEY'),
     'model' => env('AI_MODEL', 'ag/gemini-4-hydrogen-medium'),
     'embedding_model' => env('AI_EMBEDDING_MODEL') ?: null,
+    // Dimensi vektor embedding, diisi dari hasil ai:probe.
+    'embedding_dimension' => env('AI_EMBEDDING_DIMENSION') ? (int) env('AI_EMBEDDING_DIMENSION') : null,
     'vision_enabled' => (bool) env('AI_VISION_ENABLED', false),
     'timeout' => (int) env('AI_TIMEOUT_SECONDS', 60),
     // Retry untuk respons yang gagal validasi skema (FR-VAL-05, ERR-06).

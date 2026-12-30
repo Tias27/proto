@@ -3,6 +3,9 @@
 namespace App\Providers;
 
 use App\Listeners\RecordAuthEvents;
+use App\Services\Ai\AiChatClient;
+use App\Services\Ai\EmbeddingProvider;
+use App\Services\Ai\OpenAiCompatibleClient;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
@@ -16,7 +19,10 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        // DESIGN 7.2: adapter AI dapat diganti tanpa mengubah pemanggil (NFR-08).
+        $this->app->bind(OpenAiCompatibleClient::class, fn () => OpenAiCompatibleClient::fromConfig());
+        $this->app->bind(AiChatClient::class, OpenAiCompatibleClient::class);
+        $this->app->bind(EmbeddingProvider::class, OpenAiCompatibleClient::class);
     }
 
     public function boot(): void

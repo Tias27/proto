@@ -53,6 +53,8 @@ Route::middleware(['auth', 'active', 'password.fresh'])->group(function () {
     Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
         Route::get('/reports', [Admin\ReportController::class, 'index'])->name('reports.index');
         Route::post('/reports/{report}/reprocess', Admin\ReprocessController::class)->name('reports.reprocess');
+        Route::get('/system', [Admin\SystemController::class, 'index'])->name('system');
+        Route::post('/system/tools', [Admin\SystemController::class, 'recheckTools'])->name('system.tools');
         Route::get('/templates', [Admin\TemplateController::class, 'index'])->name('templates.index');
         Route::post('/templates', [Admin\TemplateController::class, 'store'])->name('templates.store');
         Route::get('/templates/{template}', [Admin\TemplateController::class, 'show'])->name('templates.show');
